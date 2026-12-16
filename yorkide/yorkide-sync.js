@@ -306,7 +306,7 @@
         }
       });
     }
-    var extra = J("yorkideRemoteProducts", []).concat(J("yorkideCustomProducts", []));
+    var extra = sbOn ? J("yorkideRemoteProducts", []) : J("yorkideCustomProducts", []);
     extra.reverse().forEach(function (p) {
       if (p && !have[String(p.id)]) { have[String(p.id)] = 1; YORKIDE_PRODUCTS.unshift(p); }
     });
