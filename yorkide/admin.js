@@ -393,7 +393,7 @@
   function populateCategoryDropdowns() {
     const catSel = document.getElementById("pCategory");
     if (!catSel) return;
-    const valid = baseCategories.filter((c) => c.name !== "Tout");
+    const valid = baseCategories.filter((c) => c.id !== "cat-Tout" && c.id !=="cat-vedette");
     if (valid.length === 0) {
       catSel.innerHTML = `<option value="Beauté & Parfums">Beauté &amp; Parfums</option>`;
     } else {
