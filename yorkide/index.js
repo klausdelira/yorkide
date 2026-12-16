@@ -5,7 +5,10 @@
 (function () {
   const HTG_RATE = 132;
   const products = typeof YORKIDE_PRODUCTS !== "undefined" ? YORKIDE_PRODUCTS : [];
-  const categories = typeof YORKIDE_CATEGORIES !== "undefined" ? YORKIDE_CATEGORIES : [];
+  const toutescategories = typeof YORKIDE_CATEGORIES !== "undefined" ? YORKIDE_CATEGORIES : [];
+  const categories = typeof obtenirCategoriesVisibles === "function"
+  ? obtenirCategoriesVisibles( toutesCategories, products.map((p) => p.stocktracked ? p : { ...p, stock: 1 }))
+    : toutesCategories;
 
   localStorage.setItem("yorkideCatalog", JSON.stringify(products));
 
