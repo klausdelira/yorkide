@@ -14,6 +14,7 @@
   const activeProd = catalog.find((p) => String(p.id) === String(requestedId)) || catalog[0];
 
   if (!activeProd) return;
+  activeProd.formats =[];
 
   const wholesaleThreshold = Number(activeProd.wholesaleThreshold) || 4;
   const tiers =
@@ -455,7 +456,6 @@
       `• Produit : ${activeProd.title}\n` +
       `• Couleur : ${chosenColor || "Standard"}\n` +
       `• Taille : ${chosenSize || "Standard"}\n` +
-      `• Format : ${chosenFormat || "Standard"}\n` +
       `• Quantité : ${qty}\n` +
       `• Tarif : ${formatMoney(state.unitUsd)} (${state.tierName})\n` +
       `• Total : ${formatMoney(state.unitUsd * qty)}`
