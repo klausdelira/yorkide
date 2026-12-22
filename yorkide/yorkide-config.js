@@ -5,7 +5,7 @@
 // =========================================================
 window.YORKIDE_SUPABASE = {
   url: "https://wbzjhaldcqsnxruogjae.supabase.co",     // ex: "https://abcdxyz.supabase.co"
-  anonKey: "sb_publishable_lKkMJlTNalUlq42Fml41xg_by4qJD2P""   // clé "anon public"
+  anonKey: "sb_publishable_lKkMJlTNalUlq42Fml41xg_by4qJD2P"  // clé "anon public"
 };
 // Alias pour suivi.js (ancien nom de variables)
 window.YORKIDE_SUPABASE_URL = window.YORKIDE_SUPABASE.url;
