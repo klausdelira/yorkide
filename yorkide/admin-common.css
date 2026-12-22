@@ -1,0 +1,30 @@
+/* Barre, menu et mise en page communes à l'administration */
+.yka-bar{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:8px;padding:10px 14px;background:#1f2233;color:#fff}
+.yka-bar h1{flex:1;min-width:0;margin:0;font:700 15px/1.3 system-ui;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body .yka-bar button.yka-icon{position:relative;height:38px;min-width:38px;padding:0 12px;border:1px solid #c4a75e!important;border-radius:12px;background:transparent!important;color:#e6cf94!important;font:700 14px system-ui;cursor:pointer}
+.yka-count{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#c62828;color:#fff;font:700 11px/18px system-ui}
+.yka-drop{position:sticky;top:59px;z-index:99;display:none;flex-direction:column;max-height:70vh;overflow:auto;background:#fff;border-bottom:1px solid #d9dbe5;box-shadow:0 14px 28px #1f22332e}
+.yka-drop.open{display:flex}
+html body .yka-drop a,html body .yka-drop button.yka-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:14px 18px;border:0!important;border-bottom:1px solid #eef0f5!important;border-radius:0!important;background:#fff!important;color:#1f2233!important;font:600 14px system-ui;text-align:left;text-decoration:none;cursor:pointer}
+html body .yka-drop a.active,html body .yka-drop button.yka-item.active{background:#f6f0df!important;box-shadow:inset 4px 0 0 #c4a75e}
+/* Pages séparées */
+body.yka-page{margin:0;background:#f4f5f8;color:#1f2233;font:15px/1.45 system-ui}
+.yka-main{max-width:560px;margin:auto;padding:14px 14px 140px}
+.yka-card{background:#fff;border:1px solid #e3e5ee;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 4px 14px #1f223310}
+.yka-card h2{margin:0 0 10px;font-size:15px}
+.yka-page label{display:block;margin:10px 0 4px;font-size:13px;font-weight:600;color:#55596e}
+.yka-page input:not([type=checkbox]),.yka-page select,.yka-page textarea{display:block;width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #cfd2de;border-radius:12px;background:#fff;color:#1f2233;font:inherit}
+.yka-page .yka-check{display:flex;align-items:center;gap:8px}
+html body.yka-page .yka-btn{width:100%;margin-top:12px;padding:12px;border-radius:12px;font:700 14px system-ui;cursor:pointer}
+html body.yka-page .yka-small{width:auto;margin:0;padding:8px 12px;border-radius:10px;font:600 13px system-ui;cursor:pointer}
+.yka-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eef0f5}
+.yka-row:last-child{border:0}
+.yka-row>div{flex:1;min-width:0}
+.yka-row input.yka-fee{width:86px!important;flex:none}
+.yka-row small{display:block;color:#6b6f82}
+.yka-state{font-weight:600;min-height:1.4em}
+.yka-page video{width:100%;border-radius:12px;background:#000;margin-top:8px}
+
+html body #ykaMenu a,html body #ykaMenu button.yka-item{background:#fff!important;color:#1f2233!important}
+html body #ykaMenu a.active,html body #ykaMenu button.yka-item.active{background:#f6f0df!important;color:#1f2233!important}
+html body #ykaMenu a *,html body #ykaMenu button *{color:#1f2233!important}

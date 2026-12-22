@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Produits supprimés — Admin Yorkide</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="admin.webmanifest">
+<link rel="stylesheet" href="yk-noir-or.css">
+<link rel="stylesheet" href="admin-common.css">
+</head>
+<body class="yka-page">
+<main class="yka-main">
+<p class="yka-state" id="state"></p>
+<div class="yka-card"><h2>Produits supprimés</h2><div id="list">Chargement…</div></div>
+</main>
+<script src="yorkide-config.js"></script>
+<script src="admin-common.js"></script>
+<script>
+(function () {
+"use strict";
+if (!YKA.token()) return;
+var $ = function (i) { return document.getElementById(i); };
+function say(t) { $("state").textContent = t; }
+function fail(e) { say(e.message); }
+function load() {
+  YKA.api("products?select=sku,title,category,price_usd,image_url&is_active=eq.false&order=listed_at.desc").then(function (l) {
+    $("list").textContent = l.length ? "" : "Aucun produit supprimé.";
+    l.forEach(function (p) {
+      var row = YKA.el("div", "yka-row"), img = YKA.el("img"), d = YKA.el("div", null, p.title), b = YKA.el("button", "yka-small", "Remettre");
+      img.src = p.image_url || "icon-192.png"; img.alt = ""; img.style.cssText = "width:48px;height:48px;object-fit:cover;border-radius:8px";
+      d.appendChild(YKA.el("small", null, (p.category || "") + " · $" + p.price_usd));
+      b.type = "button";
+      b.onclick = function () {
+        if (!confirm("Remettre « " + p.title + " » en vente ?")) return;
+        b.disabled = true;
+        YKA.api("products?sku=eq." + encodeURIComponent(p.sku), { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ is_active: true }) })
+          .then(function (r) {
+            if (!r || !r.length) throw new Error("Refusé par le serveur : reconnectez-vous.");
+            say("« " + p.title + " » est de nouveau en vente."); load();
+          }).catch(function (e) { b.disabled = false; fail(e); });
+      };
+      row.append(img, d, b); $("list").appendChild(row);
+    });
+  }).catch(function (e) { $("list").textContent = ""; fail(e); });
+}
+load();
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>
