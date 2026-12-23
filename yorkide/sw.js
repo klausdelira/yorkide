@@ -1,11 +1,11 @@
-// YORKIDE — sw.js : réception des notifications push (début / fin d'événements)
+// YORKIDE — sw.js : réception des notifications push (début / fin d'// YORKIDE — sw.js : réception des notifications push (début / fin d'événements)
 self.addEventListener("install", function () { self.skipWaiting(); });
 self.addEventListener("activate", function (e) { e.waitUntil(self.clients.claim()); });
 self.addEventListener("push", function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: "Yorkide", body: e.data ? e.data.text() : "" }; }
   e.waitUntil(self.registration.showNotification(d.title || "Yorkide", {
-    body: d.body || "", icon: "icon-192.png", badge: "favicon-48.png", data: { url: d.url || "index.html" }
+    body: d.body || "", tag: "yk:" + (d.body || ""), vibrate: [200, 100, 200], icon: "icon-192.png", badge: "favicon-48.png", data: { url: d.url || "index.html" }
   }));
 });
 self.addEventListener("notificationclick", function (e) {
