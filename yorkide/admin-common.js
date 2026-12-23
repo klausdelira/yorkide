@@ -1,3 +1,7 @@
+// son d'alerte : chargé ici si la page ne l'a pas déjà
+if (!window.ykSon && !document.querySelector('script[src="yk-son.js"]')) {
+  document.head.appendChild(Object.assign(document.createElement("script"), { src: "yk-son.js" }));
+}
 // Administration Yorkide : barre du haut, menu déroulant, messages, accès serveur
 (function () {
   "use strict";
@@ -143,18 +147,29 @@
   function iconButton(text, label, onclick) {
     var b = el("button", "yka-icon", text); b.type = "button"; b.setAttribute("aria-label", label); b.onclick = onclick; return b;
   }
-  var mail = iconButton("✉️", "Messages des clients", function () { toggle(inbox); });
+  var mail = iconButton("✉️", "Messages des clients", function () { toggle(inbox); if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); });
   var count = el("span", "yka-count"); count.style.display = "none"; mail.appendChild(count);
 
   function inboxRow(href, text, n) {
     var a = el("a", null, text); a.href = href; a.appendChild(el("span", null, n ? n + " à répondre" : "à jour")); inbox.appendChild(a);
   }
+  function alertAdmin() {
+    if (window.ykSon) window.ykSon();
+    if (!("Notification" in window) || Notification.permission !== "granted" || !navigator.serviceWorker) return;
+    navigator.serviceWorker.register("sw.js").then(function () { return navigator.serviceWorker.ready; })
+      .then(function (r) { r.showNotification("Yorkide", { body: "Nouveau message d'un client", icon: "icon-192.png", tag: "yk-admin-msg", renotify: true, vibrate: [200, 100, 200], data: { url: "admin-support.html" } }); })
+      .catch(function () {});
+  }
   function checkMessages() {
     if (!jwt()) return;
-    api("yk_messages?select=user_id,channel,from_staff&order=created_at.desc&limit=500").then(function (rows) {
+    api("yk_messages?select=user_id,channel,from_staff,created_at&order=created_at.desc&limit=500").then(function (rows) {
       var seen = {}, n = { support: 0, nego: 0 };
       rows.forEach(function (m) { var k = m.user_id + m.channel; if (seen[k]) return; seen[k] = 1; if (!m.from_staff) n[m.channel]++; });
       var total = n.support + n.nego;
+      var newest = (rows.filter(function (m) { return !m.from_staff; })[0] || {}).created_at || "";
+      var seenAt = sessionStorage.getItem("ykaSeenMsg");
+      sessionStorage.setItem("ykaSeenMsg", newest || seenAt || "0");
+      if (seenAt !== null && newest && (seenAt === "0" || new Date(newest) > new Date(seenAt))) alertAdmin();
       count.textContent = total; count.style.display = total ? "" : "none";
       inbox.textContent = "";
       inboxRow("admin-support.html", "💬 Support", n.support);
@@ -178,7 +193,10 @@
       shell.prepend(bar, menu, inbox);
       var id = location.hash.slice(1);
       var start = id && menu.querySelector('[data-tab="' + id + '"]');
-      if (start) setTimeout(function () { start.click(); }, 0); else setTitle(MENU[0][1]);
+      if (start) {
+        if (document.readyState === "complete") start.click();
+        else addEventListener("load", function () { start.click(); });
+      } else setTitle(MENU[0][1]);
     } else {
       var back = el("a", null, "🏠 Tableau de bord"); back.href = "admin.html"; menu.prepend(back);
       document.body.prepend(bar, menu, inbox);
