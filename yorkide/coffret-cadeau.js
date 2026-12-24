@@ -66,7 +66,7 @@
 
   ["pour", "de", "msg"].forEach(function (id) { $(id).oninput = update; });
 
-  $("go").onclick = function () {
+  function send(url) {
     var list = Object.keys(chosen).map(function (k) { return chosen[k]; });
     if (!list.length) { $("compose").hidden = false; $("compose").scrollIntoView(); return alert("Choisissez au moins un article."); }
     if (box()) list.push({ p: box() });
@@ -80,11 +80,15 @@
     items[0].gift = { mode: mode, occasion: mode === "simple" ? "" : $("occasion").value, pour: $("pour").value.trim(), de: $("de").value.trim(), message: $("msg").value.trim() };
     var cart = [];
     try { cart = JSON.parse(localStorage.getItem("yorkideCart") || "[]") || []; } catch (e) {}
+    // Le nouveau coffret remplace l’ancien (sinon les articles s’accumulent)
+    cart = cart.filter(function (x) { return String(x.id).indexOf("-coffret-") < 0; });
     cart.forEach(function (x) { x.selected = false; }); // gardés dans le panier, non payés avec le coffret
     var json = JSON.stringify(items.concat(cart));
     localStorage.setItem("yorkideCart", json); localStorage.setItem("yorkide_cart", json);
     localStorage.removeItem("yorkidePendingCheckout");
-    location.href = "panier.html?coffret=1";
-  };
+    location.href = url;
+  }
+  $("go").onclick = function () { send("panier.html?coffret=1"); };
+  $("add").onclick = function () { send("panier.html"); };
   update();
 })();
