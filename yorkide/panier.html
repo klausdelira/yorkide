@@ -196,6 +196,12 @@
 <script src="yk-extra.js"></script>
 <link rel="stylesheet" href="yk-noir-or.css">
 <script src="pwa.js"></script>
-<script>if (/[?&]coffret=1/.test(location.search)) addEventListener("load", function () { history.replaceState(null, "", "panier.html"); setTimeout(function () { window.confirmOrder(); }, 300); });</script>
+<script>if (/[?&]coffret=1/.test(location.search)) addEventListener("load", function () {
+  history.replaceState(null, "", "panier.html");
+  var n = 0, t = setInterval(function () { // attend la vérification des prix par le serveur (10 s max)
+    var s = window.__yorkideCartSummary, ready = s && (s.verified || !(window.YorkideSync && window.YorkideSync.enabled));
+    if (ready || ++n > 20) { clearInterval(t); window.confirmOrder(); }
+  }, 500);
+});</script>
 </body>
 </html>
