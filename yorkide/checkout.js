@@ -114,7 +114,7 @@
     state.deliveryFeeHtg =
       ZONE_FEES[zone] !== undefined
         ? ZONE_FEES[zone]
-        : Number(localStorage.getItem("yorkideDeliveryFeeHtg")) || 100;
+        : Number(localStorage.getItem("yorkideDeliveryFeeHtg") ?? 100);
 
     state.customer = { name, phone, street, country };
     renderAddressCard();
