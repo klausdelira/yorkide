@@ -1,0 +1,12 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Coffret cadeau · Yorkide</title><link rel="stylesheet" href="coffret-cadeau.css"></head><body>
+<header><a href="index.html">‹ Retour</a><strong>🎁 Coffret cadeau</strong></header>
+<main>
+<div class="modes"><button type="button" data-mode="simple" class="on">Kado senp<small>1 à 5 articles</small></button><button type="button" data-mode="personnalise">Personnalisé<small>Avec occasion, jusqu’à 10</small></button></div>
+<label id="occBox" hidden>Occasion<select id="occasion"><option>Anniversaire</option><option>Saint-Valentin</option><option>Fête des Mères</option><option>Fête des Pères</option><option>Noël</option><option>Nouvel An</option><option>Mariage</option><option>Autre</option></select></label>
+<h2>Choisissez vos articles <span id="count"></span></h2><div id="products"></div>
+<h2>Boîte ou panier</h2><select id="box"></select>
+<h2>Votre carte</h2><label>Pour<input id="pour" maxlength="40"></label><label>De<input id="de" maxlength="40"></label><label>Message<textarea id="msg" maxlength="200" rows="3"></textarea></label>
+</main>
+<footer><div><small>Total hors livraison</small><b id="total">0 HTG</b></div><button type="button" id="go">Ajouter au panier</button></footer>
+<script src="yorkide-config.js"></script><script src="yorkide-guard.js"></script><script src="catalogue-data.js"></script><script src="categories-db.js"></script><script src="yorkide-sync.js"></script><script src="coffret-cadeau.js"></script><script src="pwa.js"></script>
+</body></html>
