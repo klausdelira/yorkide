@@ -25,7 +25,8 @@
   function add(box, cls, text) { var d = document.createElement("div"); d.className = cls; d.textContent = text; box.appendChild(d); return d; }
   function fail(e) { $("state").textContent = e.message; }
   function load() {
-    api("yk_messages?select=*&order=created_at.desc&limit=300" + "&channel=eq." + channel).then(function (rows) {
+    setTimeout(function () { lock(); activation(); }, 500);
+    api("yk_messages?select=*&order=created_at.desc&limit=300" + (admin ? "" : "&channel=eq." + channel)).then(function (rows) {
       rows.reverse(); $("state").textContent = rows.length ? "" : "Aucun message pour le moment.";
       $("list").textContent = "";
       if (admin) {
@@ -55,10 +56,35 @@
       .then(function () { $("send").disabled = false; });
   };
   $("text").value = new URLSearchParams(location.search).get("m") || "";
-  if (!admin && channel === "nego") token().then(function (t) {
-    return t && fetch(cfg.url + "/rest/v1/rpc/yk_nego_open", { method: "POST", headers: { apikey: cfg.anonKey, Authorization: "Bearer " + t } }).then(function (r) { return r.json(); }).then(function (v) {
-      if (v === false) { $("send").disabled = true; $("notifs").insertAdjacentHTML("beforebegin", '<p class="notif">🔒 Négociation verrouillée : il faut une commande en gros validée. <a href="index.html">Voir les produits</a></p>'); }
+  function rpc(name, body) {
+    return token().then(function (t) {
+      return t && fetch(cfg.url + "/rest/v1/rpc/" + name, { method: "POST", headers: { apikey: cfg.anonKey, Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify(body || {}) })
+        .then(function (r) { if (!r.ok) throw new Error("Erreur " + r.status); return r.status === 204 ? null : r.json(); });
     });
-  }).catch(function () {});
+  }
+  // Client : une demande, puis attente de l'activation par l'admin
+  function lock() {
+    if (admin || channel !== "nego") return;
+    rpc("yk_nego_can").then(function (ok) {
+      var p = $("lockNote");
+      if (!p) { p = document.createElement("p"); p.id = "lockNote"; p.className = "notif"; $("notifs").parentNode.insertBefore(p, $("notifs")); }
+      p.textContent = "Votre demande est envoyée. Vous pourrez continuer après vérification et activation par Yorkide.";
+      p.hidden = ok !== false; $("send").disabled = ok === false;
+    }).catch(function () {});
+  }
+  // Admin : activer la conversation ouverte
+  function activation() {
+    var old = $("actBtn"); if (old) old.remove();
+    if (!admin || !user || channel !== "nego") return;
+    var uid = user;
+    rpc("yk_nego_list").then(function (l) {
+      var c = l.filter(function (x) { return x.uid === uid; })[0];
+      if (!c || user !== uid || channel !== "nego" || $("actBtn")) return;
+      var btn = document.createElement("button"); btn.id = "actBtn"; btn.type = "button"; btn.style.padding = "12px 18px";
+      btn.textContent = c.open ? "Désactiver ce client" : "Activer ce client";
+      btn.onclick = function () { rpc("yk_nego_set", { uid: uid, val: !c.open }).then(load).catch(fail); };
+      $("list").parentNode.insertBefore(btn, $("list"));
+    }).catch(fail);
+  }
   load(); setInterval(load, 8000);
 })();
