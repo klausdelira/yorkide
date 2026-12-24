@@ -6,6 +6,8 @@
   var fees = window.YORKIDE_ZONES = {};
   list.forEach(function (z) { fees[z[0]] = z[1]; });
   var saved = localStorage.getItem("yorkideDeliveryZone");
+  // Zòn admin an retire: pran premye zòn ki aktif la
+  if (old && saved && !(saved in fees)) { saved = list[0][0]; localStorage.setItem("yorkideDeliveryZone", saved); localStorage.removeItem("yorkideFullAddress"); }
   if (saved in fees) localStorage.setItem("yorkideDeliveryFeeHtg", fees[saved]);
   function el(tag, text) { var e = document.createElement(tag); e.textContent = text; return e; }
   function fill(id, withPipe) {
