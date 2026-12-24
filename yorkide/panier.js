@@ -722,12 +722,12 @@
     }
 
     const couponObj = getActiveCouponObj();
+    const gros = selectedItems.filter((i) => i.discount === "GROS").reduce((s, i) => s + (Number(i.priceHtg) || Math.round((Number(i.priceUsd) || 10) * HTG_PER_USD)) * (Number(i.qty) || 1), 0);
+    const elig = Math.max(0, subtotal - gros); // pas de coupon ni points sur le gros
     let couponDiscount = computeCouponDiscount(elig, couponObj);
     const hasCoupon = couponDiscount > 0;
 
     // Evènman admin : rediksyon sou tout komand + (opsyonèl) pwen dezaktive
-    const gros = selectedItems.filter((i) => i.discount === "GROS").reduce((s, i) => s + (Number(i.priceHtg) || Math.round((Number(i.priceUsd) || 10) * HTG_PER_USD)) * (Number(i.qty) || 1), 0);
-    const elig = Math.max(0, subtotal - gros); // pas de coupon ni points sur le gros
     const negoBtn = document.getElementById("negoCartBtn");
     if (negoBtn) {
       const lines = selectedItems.filter((i) => i.discount === "GROS").map((i) => `• ${i.title} × ${i.qty}`);
