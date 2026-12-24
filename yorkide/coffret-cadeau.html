@@ -8,8 +8,8 @@
 <header><nav><a href="index.html">← Retour à la boutique</a><a id="mine" href="#compose">Mon Coffret (<span id="nb">0</span>)</a></nav><h1>L’Atelier des Cadeaux</h1><p>Un espace chaleureux pour composer et perfectionner votre cadeau</p></header>
 <main>
 <div class="modes">
-<button type="button" data-mode="simple"><i>MÒD 1 • COFFRET</i><strong>Cadeau Simple</strong><span>Chwazi 1 a 5 pwodwi nan katalòg Yorkide. Nou ranje l nan yon bwat, anbale ak riban lò.</span><em>Kòmanse Coffret →</em></button>
-<button type="button" data-mode="personnalise"><i>MÒD 2 • PÈSONALIZE</i><strong>Panier &amp; Occasions</strong><span>Sen Valanten, fèt, anivèsè… Chwazi panyen, pwodwi ak opsyon ak mesaj.</span><em>Kreye Panyen →</em></button>
+<button type="button" data-mode="simple"><i>MODE 1 • COFFRET</i><strong>Cadeau Simple</strong><span>Choisissez de 1 à 5 produits du catalogue Yorkide, et ajoutez une boîte.</span><em>Commencer le coffret →</em></button>
+<button type="button" data-mode="personnalise"><i>MODE 2 • PERSONNALISÉ</i><strong>Panier &amp; Occasions</strong><span>Saint-Valentin, fête, anniversaire… Choisissez l’occasion, les produits et votre message.</span><em>Créer le panier →</em></button>
 </div>
 <section id="compose" hidden>
 <label id="occBox" hidden>Occasion<select id="occasion"><option>Anniversaire</option><option>Saint-Valentin</option><option>Fête des Mères</option><option>Fête des Pères</option><option>Noël</option><option>Nouvel An</option><option>Mariage</option><option>Autre</option></select></label>
@@ -17,7 +17,7 @@
 <h2>Boîte ou panier</h2><select id="box" aria-label="Boîte ou panier"></select>
 <h2>Aperçu de votre coffret</h2><div id="preview" aria-live="polite"><div id="thumbs"></div><p id="card"></p></div>
 </section>
-<fieldset><legend>Kat mesaj pèsonèl &amp; Prezantasyon</legend><input id="pour" maxlength="40" placeholder="Pour : Non moun lan" aria-label="Pour"><input id="de" maxlength="40" placeholder="De : Non w" aria-label="De"><textarea id="msg" maxlength="200" rows="1" placeholder="Message : « Bòn fèt… »" aria-label="Message"></textarea></fieldset>
+<fieldset><legend>Carte personnelle et présentation</legend><input id="pour" maxlength="40" placeholder="Pour : nom du destinataire" aria-label="Pour"><input id="de" maxlength="40" placeholder="De : votre nom" aria-label="De"><textarea id="msg" maxlength="200" rows="1" placeholder="Message : « Joyeux anniversaire… »" aria-label="Message"></textarea></fieldset>
 <p class="sum">Total hors livraison : <b id="total">0 HTG</b></p>
 <button type="button" id="go">Valider le cadeau et passer au Checkout →</button>
 </main>
