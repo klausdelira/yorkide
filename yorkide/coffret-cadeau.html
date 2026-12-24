@@ -2,8 +2,8 @@
 <div id="portal" role="dialog" aria-label="Entrée de l’Atelier des Cadeaux">
 <div class="door left"></div><div class="door right"></div><div class="glow"></div>
 <div class="ribbon l"></div><div class="ribbon r"></div>
-<div class="knot"><svg viewBox="0 0 160 110" aria-hidden="true"><path fill="#D4AF37" stroke="#8a6d1d" stroke-width="2" d="M80 45C50 0 5 8 12 40s48 18 68 5c20 13 61 27 68-5S110 0 80 45zM74 50L45 105l20-6 10 10 8-55zM86 50l29 55-20-6-10 10-8-55z"/><circle cx="80" cy="47" r="11" fill="#e8ca6a" stroke="#8a6d1d" stroke-width="2"/></svg><span>Offrir un cadeau</span></div>
-<button type="button" id="sound" aria-pressed="false">🔇 Son</button><button type="button" id="skip">Passer</button>
+<div class="knot" role="button" tabindex="0" aria-label="Offrir un cadeau : toucher pour ouvrir"><svg viewBox="0 0 160 110" aria-hidden="true"><path fill="#D4AF37" stroke="#8a6d1d" stroke-width="2" d="M80 45C50 0 5 8 12 40s48 18 68 5c20 13 61 27 68-5S110 0 80 45zM74 50L45 105l20-6 10 10 8-55zM86 50l29 55-20-6-10 10-8-55z"/><circle cx="80" cy="47" r="11" fill="#e8ca6a" stroke="#8a6d1d" stroke-width="2"/></svg><span>Offrir un cadeau<br><small>Touchez pour ouvrir</small></span></div>
+<button type="button" id="sound">🔊 Son activé</button><button type="button" id="skip">Passer</button>
 </div>
 <header><nav><a href="index.html">← Retour à la boutique</a><a id="mine" href="#compose">Mon Coffret (<span id="nb">0</span>)</a></nav><h1>L’Atelier des Cadeaux</h1><p>Un espace chaleureux pour composer et perfectionner votre cadeau</p></header>
 <main>
@@ -20,6 +20,7 @@
 <fieldset><legend>Carte personnelle et présentation</legend><input id="pour" maxlength="40" placeholder="Pour : nom du destinataire" aria-label="Pour"><input id="de" maxlength="40" placeholder="De : votre nom" aria-label="De"><textarea id="msg" maxlength="200" rows="1" placeholder="Message : « Joyeux anniversaire… »" aria-label="Message"></textarea></fieldset>
 <p class="sum">Total hors livraison : <b id="total">0 HTG</b></p>
 <button type="button" id="go">Valider le cadeau et passer au Checkout →</button>
+<button type="button" id="add">Ajouter d’autres articles avant de payer</button>
 </main>
 <script src="yorkide-config.js"></script><script src="yorkide-guard.js"></script><script src="catalogue-data.js"></script><script src="categories-db.js"></script><script src="yorkide-sync.js"></script><script src="coffret-cadeau.js"></script><script src="coffret-portail.js"></script><script src="pwa.js"></script>
 </body></html>
