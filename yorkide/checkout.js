@@ -335,12 +335,13 @@
 
     // Evènman admin : rediksyon sou tout komand + (opsyonèl) pwen dezaktive
     const YE = window.YorkideEvents;
-    const evRes = YE ? YE.discountFor(articlesTotal) : { event: null, amount: 0 };
+    const elig = Math.max(0, articlesTotal - state.items.filter((i) => i.discount === "GROS").reduce((s, i) => s + (Number(i.priceHtg) || Math.round((Number(i.priceUsd) || 10) * HTG_PER_USD)) * (Number(i.qty) || 1), 0));
+    const evRes = YE ? YE.discountFor(elig) : { event: null, amount: 0 };
     const pointsBlockedNow = Boolean(YE && YE.pointsUseBlocked());
 
     // Si achat direct depuis page produit -> calcul coupon + points (3-5% avec coupon, 10-15% sans coupon)
     if (state.source === "buy_now") {
-      const cRes = evaluateDirectCoupon(articlesTotal);
+      const cRes = evaluateDirectCoupon(elig);
       state.couponCode = cRes.discountHtg > 0 ? cRes.code : null;
       state.couponDiscountHtg = cRes.discountHtg;
 
@@ -380,8 +381,8 @@
 
       if (usePts && poolPts > 0 && articlesTotal > 0) {
         usablePts = Math.min(poolPts, Math.max(1, Math.floor((poolPts * pct) / 100)));
-        const maxEvt = Math.min(evRes.amount, Math.max(0, articlesTotal - state.couponDiscountHtg));
-        ptsDiscount = Math.floor(Math.min(Math.max(0, articlesTotal - state.couponDiscountHtg - maxEvt), usablePts * HTG_PER_POINT));
+        const maxEvt = Math.min(evRes.amount, Math.max(0, elig - state.couponDiscountHtg));
+        ptsDiscount = Math.floor(Math.min(Math.max(0, elig - state.couponDiscountHtg - maxEvt), usablePts * HTG_PER_POINT));
         usablePts = Math.round(ptsDiscount / HTG_PER_POINT);
       }
 
@@ -405,7 +406,7 @@
       }
     }
 
-    let eventDiscount = Math.min(evRes.amount, Math.max(0, articlesTotal - state.couponDiscountHtg));
+    let eventDiscount = Math.min(evRes.amount, Math.max(0, elig - state.couponDiscountHtg));
     state.eventDiscountHtg = eventDiscount;
     state.eventId = evRes.event ? evRes.event.id : null;
     state.eventName = evRes.event ? evRes.event.name : null;
