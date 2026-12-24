@@ -141,10 +141,7 @@
       <span class="qty-total-inline">Total : <strong id="inlineSubtotal">0 HTG</strong></span>
     </div>
 
-    <button type="button" class="whatsapp-tier-btn" id="waDiscussBtn" style="display:none" onclick="openWaModal()">
-      <i class="fa-solid fa-phone"></i>
-      <span>Proposer mon prix</span>
-    </button>
+    <p id="waDiscussBtn" style="display:none;margin:12px 0;padding:12px;border:1px solid #ca8a04;border-radius:12px">Seuil de gros atteint : ajoutez au panier, puis négociez votre prix dans le panier. Coupons et points non applicables sur ce produit.</p>
   </section>
 
   <!-- 4. AVIS ACHETEURS VÉRIFIÉS & DÉTAILS PRODUIT -->
@@ -205,10 +202,10 @@
         <h3><i class="fa-solid fa-phone"></i> Négocier le tarif</h3>
         <button type="button" class="modal-close" onclick="closeWaModal()">&times;</button>
       </div>
-      <p class="modal-desc">Voici votre demande. Elle sera envoyée à Yorkide.</p>
+      <p class="modal-desc">Voici votre demande. Vous pourrez la modifier avant de l’envoyer.</p>
       <textarea id="waPreviewBox" rows="7" readonly></textarea>
       <button type="button" class="wa-confirm-btn" onclick="sendWaMessage()">
-        <i class="fa-solid fa-phone"></i> Envoyer la demande
+        <i class="fa-solid fa-phone"></i> Ouvrir la négociation
       </button>
     </div>
   </div>
