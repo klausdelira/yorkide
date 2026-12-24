@@ -522,15 +522,6 @@
     const priceHtg =
       Number(prod.priceHtg) || Math.round((Number(prod.priceUsd) || 10) * HTG_PER_USD);
 
-    document.getElementById("vsImg").src =
-      prod.img || "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=200&q=80";
-    document.getElementById("vsTitle").textContent = prod.title;
-    document.getElementById("vsPrice").textContent = `${priceHtg.toLocaleString("fr-FR")} HTG`;
-
-    renderOptionChips("vsSizeOptions", sizes, chosenSize, "selectSheetSize");
-    renderOptionChips("vsColorOptions", colors, chosenColor, "selectSheetColor");
-    renderOptionChips("vsNumberOptions", numbers, chosenNumber, "selectSheetNumber");
-
     document.getElementById("variantSheetBackdrop").classList.add("open");
   };
 
@@ -891,9 +882,6 @@
       createdAt: new Date().toISOString()
     };
 
-    // Sove pou paj checkout.html li l dirèkteman
-    localStorage.setItem("yorkidePendingCheckout", JSON.stringify(checkoutPayload));
-
     if (s.couponCode) {
       localStorage.removeItem("yorkideServerCoupon");
       localStorage.removeItem("yorkideAppliedCoupon");
@@ -903,6 +891,9 @@
     // Retire atik ki kòmande yo nan panye a
     const remainingCart = getCart().filter((it) => it.selected === false);
     saveCart(remainingCart);
+
+    // Sove pou checkout.html APRE saveCart : yon panye vid efase "yorkidePendingCheckout"
+    localStorage.setItem("yorkidePendingCheckout", JSON.stringify(checkoutPayload));
 
     // Voye kliyan an dirèkteman nan paj checkout la
     localStorage.removeItem("yorkideBuyNowItem");
