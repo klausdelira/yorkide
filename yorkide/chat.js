@@ -33,6 +33,7 @@
         if (!user && rows.length) { var latest = rows[rows.length - 1]; user = latest.user_id; channel = latest.channel; }
         $("threads").textContent = ""; var seen = {};
         rows.slice().reverse().forEach(function (m) {
+          if (m.from_staff && m.body.indexOf("Yorkide : nous avons bien reçu") === 0) return;
           var k = m.user_id + "|" + m.channel; if (seen[k]) return; seen[k] = 1;
           var btn = add($("threads"), m.user_id === user ? "thread on" : "thread",
             (names[m.user_id] || "Client " + m.user_id.slice(0, 6)) + (m.from_staff ? "" : " • à répondre"));
