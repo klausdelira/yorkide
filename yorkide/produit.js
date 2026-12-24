@@ -276,51 +276,6 @@
     document.getElementById("ykVideoBlock").style.display = "";
   }
 
-  // Glisser la grande photo : elle suit le doigt, puis glisse en douceur
-  (function () {
-    const hero = document.getElementById("heroProductImg");
-    if (!hero) return;
-    const ease = "transform .35s cubic-bezier(.22,.61,.36,1)";
-    let x = null, y = 0, dx = 0, drag = false, busy = false, list = [];
-    const move = (px, smooth) => {
-      hero.style.transition = smooth ? ease : "none";
-      hero.style.transform = `translate3d(${px}px,0,0)`;
-    };
-    hero.parentElement.style.overflow = "hidden";
-    hero.style.touchAction = "pan-y";
-    hero.addEventListener("touchstart", (e) => {
-      list = (activeProd.gallery && activeProd.gallery.length ? activeProd.gallery : [activeProd.img]).filter((u) => !/\.(mp4|webm)(\?|$)|youtu\.?be/i.test(u));
-      if (busy || list.length < 2) return;
-      x = e.touches[0].clientX; y = e.touches[0].clientY; dx = 0; drag = false;
-      list.forEach((u) => { new Image().src = u; });
-    }, { passive: true });
-    hero.addEventListener("touchmove", (e) => {
-      if (x === null) return;
-      dx = e.touches[0].clientX - x;
-      if (!drag && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.touches[0].clientY - y)) drag = true;
-      if (drag) move(dx, false);
-    }, { passive: true });
-    const end = () => {
-      if (x === null) return;
-      x = null;
-      if (!drag || Math.abs(dx) < 50) return move(0, true);
-      busy = true;
-      const step = dx < 0 ? 1 : -1, width = hero.offsetWidth;
-      const at = Math.max(0, list.indexOf(hero.getAttribute("src")));
-      const next = (at + step + list.length) % list.length;
-      move(-step * width, true);
-      setTimeout(() => {
-        hero.src = list[next];
-        document.getElementById("photoCounter").textContent = `${next + 1}/${list.length}`;
-        move(step * width, false);
-        const slideIn = () => { void hero.offsetWidth; move(0, true); setTimeout(() => { busy = false; }, 350); };
-        (hero.decode ? hero.decode() : Promise.resolve()).then(slideIn, slideIn);
-      }, 350);
-    };
-    hero.addEventListener("touchend", end, { passive: true });
-    hero.addEventListener("touchcancel", end, { passive: true });
-  })();
-
   window.switchHeroImg = function (src, idx, total) {
     document.getElementById("heroProductImg").src = src;
     document.getElementById("photoCounter").textContent = `${idx}/${total}`;
@@ -376,7 +331,7 @@
     document.getElementById("buyNowPrice").textContent = formatMoney(totalUsd);
 
     const negoSeuil = Number(activeProd.whatsappTriggerQty) || wholesaleThreshold;
-    document.getElementById("waDiscussBtn").style.display = qty >= negoSeuil ? "" : "none";
+    document.getElementById("waDiscussBtn").style.display = state.isWholesale ? "" : "none";
 
     renderVariants();
     syncCartBadge();
@@ -470,7 +425,7 @@
 
     {
       const YEs = window.YorkideEvents;
-  const left = YEs ? YEs.stockOf(activeProd) : null;
+      const left = YEs ? YEs.stockOf(activeProd) : null;
       if (left !== null && left <= 0) { showToast("Produit épuisé"); return; }
       if (left !== null && qty > left) { showToast(`Stock limité : ${left} disponible(s)`); return; }
     }
@@ -490,7 +445,8 @@
       localStorage.removeItem("yorkidePendingCheckout");
       localStorage.setItem("yorkideBuyNowItem", JSON.stringify({
         id: activeProd.id, pid: activeProd.id, title: finalTitle, priceHtg: Math.round(state.unitUsd * HTG_RATE), qty,
-        size: chosenSize || "", color: chosenColor || "", img: activeProd.img
+        size: chosenSize || "", color: chosenColor || "", img: activeProd.img,
+        discount: state.isWholesale ? "GROS" : ""
       }));
       window.location.assign("checkout.html?source=buy_now");
       return;
@@ -502,11 +458,14 @@
       cart[idx].priceUsd = state.unitUsd;
       delete cart[idx].priceHtg;
       cart[idx].pid = activeProd.id;
+      Object.assign(cart[idx], { tiers, baseUsd: activeProd.priceUsd });
       cart[idx].selected = true;
     } else {
       cart.unshift({
         id: `${activeProd.id}-${chosenColor}-${chosenSize}-${chosenFormat}-${state.tierName}`,
         pid: activeProd.id,
+        tiers,
+        baseUsd: activeProd.priceUsd,
         color: chosenColor,
         size: chosenSize,
         title: finalTitle,
@@ -526,7 +485,7 @@
     syncCartBadge();
 
     if (goCheckout) {
-     if (window.YorkideSync && !window.YorkideSync.requireAccount()) return;
+      if (window.YorkideSync && !window.YorkideSync.requireAccount()) return;
       setTimeout(() => {
         window.location.assign("checkout.html");
       }, 80);
@@ -538,13 +497,13 @@
   function buildWaText() {
     const state = getPricingState();
     return (
-      `Bonjour Yorkide,\nJe souhaite négocier le prix de gros pour cette commande.\n\n` +
+      `Bonjour Yorkide, je souhaite discuter de cet avantage / tarif :\n\n` +
       `• Produit : ${activeProd.title}\n` +
       `• Couleur : ${chosenColor || "Standard"}\n` +
       `• Taille : ${chosenSize || "Standard"}\n` +
       `• Quantité : ${qty}\n` +
       `• Tarif : ${formatMoney(state.unitUsd)} (${state.tierName})\n` +
-      `• Total : ${formatMoney(state.unitUsd * qty)}\n\nMerci de me répondre.`
+      `• Total : ${formatMoney(state.unitUsd * qty)}`
     );
   }
 
@@ -558,8 +517,7 @@
   };
 
   window.sendWaMessage = function () {
-    sessionStorage.setItem("ykNegoSend", buildWaText());
-    location.href = "negociation.html";
+    location.href = "negociation.html?m=" + encodeURIComponent(buildWaText());
       };
 
   window.shareProduct = function () {
