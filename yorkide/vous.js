@@ -146,21 +146,6 @@ function renderRecentOrdersPreview() {
 }
 
 function getAvailableCoupons() {
-  const defaultCoupons = [
-    {
-      code: "YORK10",
-      discountLabel: "-10%",
-      tag: "Promo",
-      description: "Valable sur votre prochaine commande"
-    },
-    {
-      code: "BIENVENUE500",
-      discountLabel: "500 HTG",
-      tag: "Compte",
-      description: "Sur panier éligible"
-    }
-  ];
-
   let mainList = [];
   let wheelList = [];
 
@@ -181,11 +166,7 @@ function getAvailableCoupons() {
     }
   } catch (_) {}
 
-  const combined = [...wheelList, ...mainList];
-  if (combined.length === 0) {
-    return defaultCoupons;
-  }
-
+  const combined = [...wheelList, ...mainList].filter((c) => c && !["YORK10", "BIENVENUE500"].includes(String(c.code).toUpperCase()));
   const seen = new Map();
   combined.forEach((item) => {
     if (!item || !item.code) return;
