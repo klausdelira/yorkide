@@ -40,7 +40,7 @@
     return api("yk_messages?select=*&channel=eq.support&order=created_at.desc&limit=100").then(function (rows) {
       rows.reverse().forEach(function (m) {
         if (seen[m.id]) return; seen[m.id] = 1;
-        if (first || m.from_staff) add("msg " + (m.from_staff ? "them" : "me"), m.body);
+        if (first || (m.from_staff && m.body.indexOf("🤖") !== 0)) add("msg " + (m.from_staff ? "them" : "me"), m.body);
       });
       first = false;
       return api("yk_notifications?select=body&order=created_at.desc&limit=3").then(function (n) {
@@ -63,7 +63,7 @@
     }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
       var agent = d.reply.indexOf("[AGENT]") >= 0, reply = d.reply.replace(/\[AGENT\]/g, "").trim();
       wait.remove(); bot(reply); history.push({ role: "assistant", content: reply });
-      if (agent) toTeam(text, true);
+      if (agent) bot("✅ Demande transmise à l'équipe Yorkide.");
     }).catch(function (e) {
       wait.remove(); history.pop();
       if (e.message === "login") bot("Connectez-vous pour discuter avec l'assistant.", "vous.html", "Me connecter");
