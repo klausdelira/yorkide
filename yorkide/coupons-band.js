@@ -43,7 +43,16 @@
       var code = btn.dataset.code.trim().toUpperCase();
       sessionStorage.setItem("yorkide_pending_coupon", code);
       localStorage.setItem("yorkide_pending_coupon", code);
-      location.href = "checkout.html?coupon=" + encodeURIComponent(code) + "&auto_apply=1";
+      // On enregistre seulement le code : aucun produit n'est ajouté, aucune page ne s'ouvre
+      localStorage.setItem("yorkideAppliedCoupon", code);
+      localStorage.setItem("yorkideDirectCoupon", code);
+      var note = document.getElementById("ykCouponNote") || document.body.appendChild(document.createElement("div"));
+      note.id = "ykCouponNote";
+      note.setAttribute("role", "status");
+      note.style.cssText = "position:fixed;left:16px;right:16px;bottom:90px;z-index:9999;background:#09090b;color:#fff;border:1px solid #facc15;border-radius:14px;padding:14px;text-align:center;font:600 14px system-ui";
+      note.textContent = "Code " + code + " enregistré. Il sera appliqué à votre panier si les conditions sont remplies.";
+      clearTimeout(note.t);
+      note.t = setTimeout(function () { note.remove(); }, 3500);
     });
   }).catch(function () {});
 })();
