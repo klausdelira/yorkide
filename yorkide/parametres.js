@@ -12,7 +12,7 @@
   }
 
   function formatFee(feeHtg) {
-    const numHtg = Number(feeHtg) || 100;
+    const numHtg = Number(feeHtg ?? 100);
     if (getCurrency() === "$ US") {
       return `$${(numHtg / HTG_RATE).toFixed(2)}`;
     }
@@ -62,7 +62,7 @@
       localStorage.getItem("yorkideDeliveryZone") ||
       "Pétion-Ville — Bois Moquette";
     const baseZone = localStorage.getItem("yorkideDeliveryZone") || "Pétion-Ville — Bois Moquette";
-    const feeHtg = Number(localStorage.getItem("yorkideDeliveryFeeHtg")) || 100;
+    const feeHtg = Number(localStorage.getItem("yorkideDeliveryFeeHtg") ?? 100);
 
     document.getElementById("countryValText").textContent = country;
     document.getElementById("languageValText").textContent = language;
@@ -124,7 +124,7 @@
 
   window.pickAddressZone = function (btnEl) {
     const addr = btnEl.dataset.addr;
-    const fee = Number(btnEl.dataset.fee) || 100;
+    const fee = Number(btnEl.dataset.fee ?? 100);
     localStorage.setItem("yorkideDeliveryZone", addr);
     localStorage.setItem("yorkideDeliveryFeeHtg", String(fee));
     localStorage.removeItem("yorkideFullAddress");
