@@ -493,13 +493,13 @@
   function buildWaText() {
     const state = getPricingState();
     return (
-      `Bonjour Yorkide, je souhaite discuter de cet avantage / tarif :\n\n` +
+      `Bonjour Yorkide,\nJe souhaite négocier le prix de gros pour cette commande.\n\n` +
       `• Produit : ${activeProd.title}\n` +
       `• Couleur : ${chosenColor || "Standard"}\n` +
       `• Taille : ${chosenSize || "Standard"}\n` +
       `• Quantité : ${qty}\n` +
       `• Tarif : ${formatMoney(state.unitUsd)} (${state.tierName})\n` +
-      `• Total : ${formatMoney(state.unitUsd * qty)}`
+      `• Total : ${formatMoney(state.unitUsd * qty)}\n\nMerci de me répondre.`
     );
   }
 
