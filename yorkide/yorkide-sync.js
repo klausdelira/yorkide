@@ -212,6 +212,10 @@
     var zone = a.zone || L.getItem("yorkideDeliveryZone") || "";
     var street = a.street != null ? a.street : (L.getItem("yorkideStreetAddress") || "");
     L.setItem("yorkideFullAddress", street ? (zone ? zone + " — " + street : street) : zone);
+    // Anrejistre zòn nan sou sèvè a, sinon ansyen zòn nan ap retounen
+    if (sbOn && getSession()) rpc("update_my_address", { p_zone: zone, p_street: street }).then(function (x) {
+      if (!x.ok) popup("Adresse", "Adresse non enregistrée sur le serveur. Réessayez.");
+    });
     if (!cur) return;
     var patch = { address: street, zone: zone };
     if (a.fee != null && !isNaN(a.fee)) patch.deliveryFeeHtg = a.fee;
@@ -231,7 +235,9 @@
     var street = acc.address || acc.street || "";
     if (street) { L.setItem("yorkideStreetAddress", street); L.setItem("yorkideUserAddress", street); }
     if (acc.zone || acc.city) L.setItem("yorkideDeliveryZone", acc.zone || acc.city);
-    if (acc.deliveryFeeHtg != null) L.setItem("yorkideDeliveryFeeHtg", String(acc.deliveryFeeHtg));
+    var zn = L.getItem("yorkideDeliveryZone"), zf = window.YORKIDE_ZONES;
+    var fee = zf && zn in zf ? zf[zn] : acc.deliveryFeeHtg;   // pri admin an gen priyorite
+    if (fee != null) L.setItem("yorkideDeliveryFeeHtg", String(fee));
     if (acc.phone) L.setItem("yorkideUserPhone", acc.phone);
     if (acc.fullAddress) L.setItem("yorkideFullAddress", acc.fullAddress);
   };
