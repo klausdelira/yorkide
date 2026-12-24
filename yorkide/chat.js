@@ -30,6 +30,7 @@
       rows.reverse(); $("state").textContent = rows.length ? "" : "Aucun message pour le moment.";
       $("list").textContent = "";
       if (admin) {
+        if (!user && rows.length) { var latest = rows[rows.length - 1]; user = latest.user_id; channel = latest.channel; }
         $("threads").textContent = ""; var seen = {};
         rows.slice().reverse().forEach(function (m) {
           var k = m.user_id + "|" + m.channel; if (seen[k]) return; seen[k] = 1;
@@ -41,7 +42,7 @@
         else if (!user) $("state").textContent = "Touchez une conversation pour l'ouvrir.";
         rows = rows.filter(function (m) { return m.user_id === user && m.channel === channel; });
       }
-      rows.forEach(function (m) { add($("list"), "msg " + (m.from_staff === admin ? "me" : "them"), m.body); });
+      rows.forEach(function (m) { var mine = m.from_staff === admin, b = add($("list"), "msg " + (mine ? "me" : "them"), m.body); add(b, "", (mine ? "✓ Envoyé · " : "") + new Date(m.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })).style.cssText = "font-size:11px;opacity:.65;text-align:right"; });
     }).catch(fail);
     if (!admin) api("yk_notifications?select=body&order=created_at.desc&limit=3").then(function (n) {
       $("notifs").textContent = ""; n.forEach(function (x) { add($("notifs"), "notif", x.body); });
@@ -85,6 +86,15 @@
       btn.onclick = function () { rpc("yk_nego_set", { uid: uid, val: !c.open }).then(load).catch(fail); };
       $("list").parentNode.insertBefore(btn, $("list"));
     }).catch(fail);
+  }
+  // Demann ki soti sou paj pwodui a pati poukont li
+  var pending = !admin && channel === "nego" && sessionStorage.getItem("ykNegoSend");
+  if (pending) {
+    $("text").value = pending;
+    rpc("yk_nego_can").then(function (ok) {
+      if (ok !== true) return;
+      sessionStorage.removeItem("ykNegoSend"); $("send").click();
+    }).catch(function () {});
   }
   load(); setInterval(load, 8000);
 })();
