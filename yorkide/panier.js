@@ -46,10 +46,19 @@
     window.__crtToast = setTimeout(() => el.classList.remove("show"), 2200);
   }
 
+  // Pri an gro swiv kantite a, menm lè kliyan an chanje l nan panye a
+  function regros(it) {
+    if (!Array.isArray(it.tiers)) return it;
+    const t = it.tiers.filter((x) => (Number(it.qty) || 1) >= Number(x.minQty)).pop();
+    const out = { ...it, priceUsd: Number(t ? t.unitUsd : it.baseUsd), discount: t ? "GROS" : "" };
+    delete out.priceHtg;
+    return out;
+  }
+
   function getCart() {
     const raw = JSON.parse(localStorage.getItem("yorkideCart") || localStorage.getItem("yorkide_cart") || "null");
     if (Array.isArray(raw) && raw.length > 0) {
-      return raw.map((it, i) => ({
+      return raw.map(regros).map((it, i) => ({
         ...it,
         id: it.id || `item-${i}`,
         category: it.category || "Général",
@@ -522,6 +531,15 @@
     const priceHtg =
       Number(prod.priceHtg) || Math.round((Number(prod.priceUsd) || 10) * HTG_PER_USD);
 
+    document.getElementById("vsImg").src =
+      prod.img || "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=200&q=80";
+    document.getElementById("vsTitle").textContent = prod.title;
+    document.getElementById("vsPrice").textContent = `${priceHtg.toLocaleString("fr-FR")} HTG`;
+
+    renderOptionChips("vsSizeOptions", sizes, chosenSize, "selectSheetSize");
+    renderOptionChips("vsColorOptions", colors, chosenColor, "selectSheetColor");
+    renderOptionChips("vsNumberOptions", numbers, chosenNumber, "selectSheetNumber");
+
     document.getElementById("variantSheetBackdrop").classList.add("open");
   };
 
@@ -704,13 +722,21 @@
     }
 
     const couponObj = getActiveCouponObj();
-    let couponDiscount = computeCouponDiscount(subtotal, couponObj);
+    let couponDiscount = computeCouponDiscount(elig, couponObj);
     const hasCoupon = couponDiscount > 0;
 
     // Evènman admin : rediksyon sou tout komand + (opsyonèl) pwen dezaktive
+    const gros = selectedItems.filter((i) => i.discount === "GROS").reduce((s, i) => s + (Number(i.priceHtg) || Math.round((Number(i.priceUsd) || 10) * HTG_PER_USD)) * (Number(i.qty) || 1), 0);
+    const elig = Math.max(0, subtotal - gros); // pas de coupon ni points sur le gros
+    const negoBtn = document.getElementById("negoCartBtn");
+    if (negoBtn) {
+      const lines = selectedItems.filter((i) => i.discount === "GROS").map((i) => `• ${i.title} × ${i.qty}`);
+      negoBtn.style.display = lines.length ? "" : "none";
+      negoBtn.onclick = () => { location.href = "negociation.html?m=" + encodeURIComponent("Je souhaite négocier :\n" + lines.join("\n")); };
+    }
     const YE = window.YorkideEvents;
-    const evRes = YE ? YE.discountFor(subtotal) : { event: null, amount: 0 };
-    let eventDiscount = Math.min(evRes.amount, Math.max(0, subtotal - couponDiscount));
+    const evRes = YE ? YE.discountFor(elig) : { event: null, amount: 0 };
+    let eventDiscount = Math.min(evRes.amount, Math.max(0, elig - couponDiscount));
     const pointsBlocked = Boolean(YE && YE.pointsUseBlocked());
 
     const fb = document.getElementById("couponFeedback");
@@ -742,7 +768,7 @@
     if (usePts && totalPoolPts > 0 && subtotal > 0) {
       usablePoints = Math.max(1, Math.floor((totalPoolPts * pct) / 100));
       usablePoints = Math.min(totalPoolPts, usablePoints);
-      pointsDiscount = Math.floor(Math.min(Math.max(0, subtotal - couponDiscount - eventDiscount), usablePoints * HTG_PER_POINT));
+      pointsDiscount = Math.floor(Math.min(Math.max(0, elig - couponDiscount - eventDiscount), usablePoints * HTG_PER_POINT));
       usablePoints = Math.round(pointsDiscount / HTG_PER_POINT);
     }
 
@@ -764,7 +790,7 @@
     }
 
     let deliveryFee =
-      selectedItems.length > 0 ? Number(localStorage.getItem("yorkideDeliveryFeeHtg")) || 100 : 0;
+      selectedItems.length > 0 ? Number(localStorage.getItem("yorkideDeliveryFeeHtg") ?? 100) : 0;
     const deliveryZone = localStorage.getItem("yorkideDeliveryZone") || "Pétion-Ville — Bois Moquette";
     let grandTotal =
       selectedItems.length > 0
@@ -882,6 +908,9 @@
       createdAt: new Date().toISOString()
     };
 
+    // Sove pou paj checkout.html li l dirèkteman
+    localStorage.setItem("yorkidePendingCheckout", JSON.stringify(checkoutPayload));
+
     if (s.couponCode) {
       localStorage.removeItem("yorkideServerCoupon");
       localStorage.removeItem("yorkideAppliedCoupon");
@@ -891,9 +920,6 @@
     // Retire atik ki kòmande yo nan panye a
     const remainingCart = getCart().filter((it) => it.selected === false);
     saveCart(remainingCart);
-
-    // Sove pou checkout.html APRE saveCart : yon panye vid efase "yorkidePendingCheckout"
-    localStorage.setItem("yorkidePendingCheckout", JSON.stringify(checkoutPayload));
 
     // Voye kliyan an dirèkteman nan paj checkout la
     localStorage.removeItem("yorkideBuyNowItem");
