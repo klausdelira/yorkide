@@ -276,6 +276,27 @@
     document.getElementById("ykVideoBlock").style.display = "";
   }
 
+  // Glisser la grande photo pour voir les autres (sans points)
+  (function () {
+    const hero = document.getElementById("heroProductImg");
+    if (!hero) return;
+    let x = null, y = 0, i = 0;
+    hero.style.touchAction = "pan-y";
+    hero.addEventListener("touchstart", (e) => { x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
+    hero.addEventListener("touchend", (e) => {
+      if (x === null) return;
+      const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y;
+      x = null;
+      const list = (activeProd.gallery && activeProd.gallery.length ? activeProd.gallery : [activeProd.img]).filter((u) => !/\.(mp4|webm)(\?|$)|youtu\.?be/i.test(u));
+      if (list.length < 2 || Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+      const at = list.findIndex((u) => hero.getAttribute("src") === u);
+      i = ((at < 0 ? i : at) + (dx < 0 ? 1 : -1) + list.length) % list.length;
+      hero.src = list[i];
+      document.getElementById("photoCounter").textContent = `${i + 1}/${list.length}`;
+      if (hero.animate) hero.animate([{ transform: `translateX(${dx < 0 ? 100 : -100}%)` }, { transform: "translateX(0)" }], { duration: 220, easing: "ease-out" });
+    }, { passive: true });
+  })();
+
   window.switchHeroImg = function (src, idx, total) {
     document.getElementById("heroProductImg").src = src;
     document.getElementById("photoCounter").textContent = `${idx}/${total}`;
