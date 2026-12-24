@@ -1,7 +1,3 @@
-// son d'alerte : chargé ici si la page ne l'a pas déjà
-if (!window.ykSon && !document.querySelector('script[src="yk-son.js"]')) {
-  document.head.appendChild(Object.assign(document.createElement("script"), { src: "yk-son.js" }));
-}
 (function () {
   var cfg = window.YORKIDE_SUPABASE || {};
   if (!cfg.url) return;
@@ -109,7 +105,10 @@ if (!window.ykSon && !document.querySelector('script[src="yk-son.js"]')) {
       if (open) location.href = "negociation.html";
       else if (confirm("La négociation est verrouillée. Il faut une commande en gros validée pour la débloquer. Voir les produits ?")) location.href = "index.html";
     };
-    if (logged()) call("rpc/yk_nego_open", { method: "POST" }).then(function (v) { open = v === true; paint(); }).catch(function () {});
+    if (logged()) call("yk_messages?select=id&channel=eq.nego&limit=1", {}).then(function (l) {
+      if (l.length) { open = true; nego.innerHTML = '<i class="fa-solid fa-comments"></i> Continuer ma conversation'; }
+      else return call("rpc/yk_nego_open", { method: "POST" }).then(function (v) { open = v === true; paint(); });
+    }).catch(function () {});
   }
   var bell = document.getElementById("notifBellBtn");
   if (!bell) {
@@ -128,15 +127,13 @@ if (!window.ykSon && !document.querySelector('script[src="yk-son.js"]')) {
     Notification.requestPermission().then(function (p) { if (p === "granted") check(); });
   });
   function check() {
-    if (!logged()) return;
+    if (localStorage.getItem("ykHasPush") || !logged() || !("Notification" in window) || Notification.permission !== "granted") return;
     call("yk_notifications?select=id,body&order=id.desc&limit=3").then(function (l) {
       var last = Number(localStorage.getItem("ykPushed")) || 0;
       if (!l.length || l[0].id <= last) return;
       localStorage.setItem("ykPushed", l[0].id);
-      if (window.ykSon) window.ykSon();
-      if (!("Notification" in window) || Notification.permission !== "granted") return;
       l.filter(function (n) { return n.id > last; }).forEach(function (n) {
-        var o = { body: n.body, icon: "icon-192.png", tag: "yk:" + n.body, vibrate: [200, 100, 200] };
+        var o = { body: n.body, icon: "icon-192.png", tag: "yk" + n.id };
         if (navigator.serviceWorker) navigator.serviceWorker.register("sw.js").then(function () { return navigator.serviceWorker.ready; })
           .then(function (r) { r.showNotification("Yorkide", o); });
         else new Notification("Yorkide", o);
