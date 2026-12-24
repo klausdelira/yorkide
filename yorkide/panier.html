@@ -196,5 +196,6 @@
 <script src="yk-extra.js"></script>
 <link rel="stylesheet" href="yk-noir-or.css">
 <script src="pwa.js"></script>
+<script>if (/[?&]coffret=1/.test(location.search)) addEventListener("load", function () { history.replaceState(null, "", "panier.html"); setTimeout(function () { window.confirmOrder(); }, 300); });</script>
 </body>
 </html>
