@@ -227,15 +227,93 @@
     showToast("Avis publié");
   };
 
+  // ---------- Galerie glissante : toutes les photos + la vidéo, dans le même cadre ----------
+  let heroSlides = 1;
+
+  function buildHeroSlider(gallery) {
+    const first = document.getElementById("heroProductImg");
+    const section = first && first.closest(".hero-gallery");
+    if (!section) return;
+    const css = document.createElement("style");
+    css.textContent =
+      ".yk-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}" +
+      ".yk-track::-webkit-scrollbar{display:none}" +
+      ".yk-slide{flex:0 0 100%;width:100%;height:330px;scroll-snap-align:start;scroll-snap-stop:always}" +
+      ".yk-track video.yk-slide,.yk-track iframe.yk-slide{display:block;border:0;background:#000;object-fit:contain;aspect-ratio:auto;border-radius:0;margin:0}" +
+      ".yk-arrow{position:absolute;top:145px;z-index:15}.yk-prev{left:8px}.yk-next{right:8px}" +
+      ".yk-video-tab{position:absolute;left:12px;bottom:10px;z-index:15;border:1px solid rgba(250,204,21,.45);background:rgba(9,9,11,.85);color:#facc15;border-radius:14px;padding:6px 12px;font-weight:800;font-size:12px}";
+    document.head.appendChild(css);
+
+    const track = document.createElement("div");
+    track.className = "yk-track";
+    track.id = "ykHeroTrack";
+    section.insertBefore(track, first);
+    first.classList.add("yk-slide");
+    first.src = gallery[0];
+    track.appendChild(first);
+    gallery.slice(1).forEach((src, i) => {
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = "Photo " + (i + 2);
+      img.className = "hero-img yk-slide";
+      track.appendChild(img);
+    });
+
+    const video = createVideoElement();
+    if (video) {
+      video.classList.add("yk-slide");
+      track.appendChild(video);
+    }
+    heroSlides = track.children.length;
+    if (heroSlides < 2) return;
+
+    const button = (cls, html, label, onClick) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = cls;
+      b.innerHTML = html;
+      b.setAttribute("aria-label", label);
+      b.addEventListener("click", onClick);
+      section.appendChild(b);
+      return b;
+    };
+    const current = () => Math.round(track.scrollLeft / (track.clientWidth || 1));
+    button("glass-btn yk-arrow yk-prev", '<i class="fa-solid fa-chevron-left"></i>', "Précédent", () => showSlide((current() - 1 + heroSlides) % heroSlides));
+    button("glass-btn yk-arrow yk-next", '<i class="fa-solid fa-chevron-right"></i>', "Suivant", () => showSlide((current() + 1) % heroSlides));
+    const tab = video ? button("yk-video-tab", "▶ Vidéo", "Voir la vidéo", () => showSlide(heroSlides - 1)) : null;
+
+    track.addEventListener("scroll", () => {
+      const i = current();
+      const onVideo = Boolean(video) && i === heroSlides - 1;
+      const counter = document.getElementById("photoCounter");
+      counter.textContent = `${i + 1}/${heroSlides}`;
+      counter.style.display = onVideo ? "none" : "";
+      if (tab) tab.style.display = onVideo ? "none" : "";
+      if (video && !onVideo && video.pause) video.pause();
+    }, { passive: true });
+  }
+
+  function showSlide(i) {
+    const track = document.getElementById("ykHeroTrack");
+    if (track) track.scrollTo({ left: i * track.clientWidth, behavior: "smooth" });
+  }
+
   function renderGalleryAndRecs() {
     const gallery = activeProd.gallery && activeProd.gallery.length ? activeProd.gallery : [activeProd.img];
-    document.getElementById("photoCounter").textContent = `1/${gallery.length}`;
-    document.getElementById("galleryStrip").innerHTML = gallery
-      .map(
-        (src, i) =>
-          `<img src="${src}" alt="Vue ${i + 1}" onclick="switchHeroImg('${src}', ${i + 1}, ${gallery.length})">`
-      )
-      .join("");
+    buildHeroSlider(gallery);
+    document.getElementById("photoCounter").textContent = `1/${heroSlides}`;
+    const strip = document.getElementById("galleryStrip");
+    strip.innerHTML = "";
+    gallery.forEach((src, i) => {
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = `Vue ${i + 1}`;
+      img.addEventListener("click", () => {
+        showSlide(i);
+        document.getElementById("sec-apercu").scrollIntoView({ behavior: "smooth" });
+      });
+      strip.appendChild(img);
+    });
 
     const others = catalog.filter((p) => String(p.id) !== String(activeProd.id));
     document.getElementById("recommendedGrid").innerHTML = others
@@ -257,10 +335,9 @@
       .join("");
   }
 
-  function renderVideo() {
+  function createVideoElement() {
     const url = String(activeProd.video || "").trim();
-    if (!/^https:\/\//i.test(url)) return;
-    const box = document.getElementById("ykVideoBox");
+    if (!/^https:\/\//i.test(url)) return null;
     const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/);
     const el = document.createElement(yt ? "iframe" : "video");
     if (yt) {
@@ -272,14 +349,8 @@
       el.poster = activeProd.img || "";
     }
     el.className = "yk-video";
-    box.appendChild(el);
-    document.getElementById("ykVideoBlock").style.display = "";
+    return el;
   }
-
-  window.switchHeroImg = function (src, idx, total) {
-    document.getElementById("heroProductImg").src = src;
-    document.getElementById("photoCounter").textContent = `${idx}/${total}`;
-  };
 
   function syncCartBadge() {
     const cart = JSON.parse(localStorage.getItem("yorkideCart")) || [];
@@ -542,6 +613,5 @@
   document.getElementById("qtyField").value = qty;
   renderVerifiedReviews();
   renderGalleryAndRecs();
-  renderVideo();
   renderPage();
 })();
