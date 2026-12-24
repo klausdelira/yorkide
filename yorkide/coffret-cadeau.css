@@ -29,3 +29,5 @@ fieldset{margin:24px 0 0;border:1.5px dashed #D4AF37;border-radius:16px;backgrou
 @keyframes untie{to{transform:translate(-50%,10%) scale(.6) rotate(12deg);opacity:0}}
 @keyframes open{to{transform:rotateY(var(--turn))}}@keyframes light{50%{opacity:1}100%{opacity:1}}@keyframes gone{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){#portal{display:none}}
+#portal:not(.go),#portal:not(.go) *{animation-play-state:paused!important}#portal{cursor:pointer}
+#add{width:100%;min-height:46px;margin-top:10px;border:1.5px solid #4A1E24;border-radius:23px;background:transparent;color:#4A1E24;font:700 14px "Nunito Sans",sans-serif}
