@@ -43,19 +43,25 @@
         else if (!user) $("state").textContent = "Touchez une conversation pour l'ouvrir.";
         rows = rows.filter(function (m) { return m.user_id === user && m.channel === channel; });
       }
-      rows.forEach(function (m) { var mine = m.from_staff === admin, b = add($("list"), "msg " + (mine ? "me" : "them"), m.body); add(b, "", (mine ? "✓ Envoyé · " : "") + new Date(m.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })).style.cssText = "font-size:11px;opacity:.65;text-align:right"; });
+      rows.forEach(function (m) { if (!admin && Date.now() < holdUntil && m.from_staff && m.body.indexOf("Yorkide : nous avons bien reçu") === 0) return; var mine = m.from_staff === admin, b = add($("list"), "msg " + (mine ? "me" : "them"), m.body); add(b, "", (mine ? "✓ Envoyé · " : "") + new Date(m.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })).style.cssText = "font-size:11px;opacity:.65;text-align:right"; });
     }).catch(fail);
     if (!admin) api("yk_notifications?select=body&order=created_at.desc&limit=3").then(function (n) {
       $("notifs").textContent = ""; n.forEach(function (x) { add($("notifs"), "notif", x.body); });
     }).catch(fail);
   }
+  var holdUntil = 0;
+  if (!admin && channel === "nego") $("send").disabled = $("text").disabled = true;
   $("send").onclick = function () {
     var text = $("text").value.trim(); if (!text || (admin && !user)) return;
     var row = { channel: channel, body: text };
     if (admin) { row.user_id = user; row.from_staff = true; }
     $("send").disabled = true;
-    api("yk_messages", row).then(function () { $("text").value = ""; load(); }).catch(fail)
-      .then(function () { $("send").disabled = false; });
+    api("yk_messages", row).then(function () {
+      $("text").value = "";
+      if (!admin && channel === "nego") { holdUntil = Date.now() + 1500; setTimeout(load, 1600); }
+      load();
+    }).catch(fail)
+      .then(function () { $("send").disabled = !admin && channel === "nego"; lock(); });
   };
   $("text").value = new URLSearchParams(location.search).get("m") || "";
   function rpc(name, body) {
@@ -71,7 +77,8 @@
       var p = $("lockNote");
       if (!p) { p = document.createElement("p"); p.id = "lockNote"; p.className = "notif"; $("notifs").parentNode.insertBefore(p, $("notifs")); }
       p.textContent = "Votre demande est envoyée. Vous pourrez continuer après vérification et activation par Yorkide.";
-      p.hidden = ok !== false; $("send").disabled = ok === false;
+      p.hidden = ok !== false; $("send").disabled = $("text").disabled = ok !== true;
+      $("text").placeholder = ok === true ? "Votre message" : "En attente d’activation par Yorkide";
     }).catch(function () {});
   }
   // Admin : activer la conversation ouverte
@@ -94,7 +101,7 @@
     $("text").value = pending;
     rpc("yk_nego_can").then(function (ok) {
       if (ok !== true) return;
-      sessionStorage.removeItem("ykNegoSend"); $("send").click();
+      sessionStorage.removeItem("ykNegoSend"); $("send").disabled = false; $("send").click();
     }).catch(function () {});
   }
   load(); setInterval(load, 8000);
