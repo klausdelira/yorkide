@@ -59,6 +59,17 @@
       </div>
     </header>
 
+    <nav class="yk-subtabs" aria-label="Vues">
+      <button type="button" data-go="overview" onclick="document.querySelector('#ykaMenu [data-tab=tab-overview]').click()">Vue d’ensemble</button>
+      <button type="button" data-go="products" onclick="document.querySelector('#ykaMenu [data-tab=tab-products]').click()">Catalogue produits</button>
+      <button type="button" data-go="members" onclick="document.querySelector('#ykaMenu [data-tab=tab-members]').click()">Membres et points</button>
+      <button type="button" data-go="coupons" onclick="document.querySelector('#ykaMenu [data-tab=tab-coupons]').click()">Coupons</button>
+      <button type="button" data-go="events" onclick="document.querySelector('#ykaMenu [data-tab=tab-events]').click()">Événements</button>
+      <button type="button" data-go="orders" onclick="document.querySelector('#ykaMenu [data-tab=tab-orders]').click()">Commandes</button>
+      <button type="button" data-go="stock" onclick="document.querySelector('#ykaMenu [data-tab=tab-stock]').click()">Stock</button>
+      <button type="button" data-go="wheel" onclick="document.querySelector('#ykaMenu [data-tab=tab-wheel]').click()">Tirage du samedi</button>
+    </nav>
+
     <main class="admin-main">
 
       <!-- ===================================================== -->
@@ -71,6 +82,7 @@
           <div class="panel-head-row">
             <h2 class="box-title"><i class="fa-solid fa-chart-column"></i> Suivi des ventes &amp; saisons</h2>
             <div class="filter-controls">
+              <a href="admin-export.html" class="yk-export">Exporter les ventes</a>
               <select id="chartPeriodMode" onchange="renderAnalyticsCharts()">
                 <option value="monthly">Par mois (Année en cours)</option>
                 <option value="yearly">Par année</option>
@@ -95,6 +107,7 @@
 
         <div class="panel-box">
           <h2 class="box-title"><i class="fa-solid fa-shoe-prints"></i> Activité récente (Visites, Entrées, Sorties &amp; Tirages)</h2>
+          <div class="yk-thead"><span>Action et page</span><span>Date et heure</span></div>
           <div id="recentTrafficTable"></div>
         </div>
       </section>
@@ -575,6 +588,7 @@
   <script src="admin-server.js"></script>
 <link rel="stylesheet" href="yk-noir-or.css">
 <link rel="stylesheet" href="admin-common.css">
+<link rel="stylesheet" href="yk-admin-dashboard.css">
 <script src="pwa.js"></script>
 </body>
 </html>
