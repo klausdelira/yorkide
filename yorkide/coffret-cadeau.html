@@ -14,7 +14,8 @@
 <section id="compose" hidden>
 <label id="occBox" hidden>Occasion<select id="occasion"><option>Anniversaire</option><option>Saint-Valentin</option><option>Fête des Mères</option><option>Fête des Pères</option><option>Noël</option><option>Nouvel An</option><option>Mariage</option><option>Autre</option></select></label>
 <h2>Choisissez vos articles <span id="count"></span></h2><div id="products"></div>
-<h2>Boîte ou panier</h2><select id="box" aria-label="Boîte ou panier"></select>
+<h2>Emballage</h2><select id="wrap" aria-label="Avec ou sans emballage"><option value="sans">Sans emballage</option><option value="avec">Avec emballage</option></select>
+<select id="box" aria-label="Type et taille d’emballage" hidden></select>
 <h2>Aperçu de votre coffret</h2><div id="preview" aria-live="polite"><div id="thumbs"></div><p id="card"></p></div>
 </section>
 <fieldset><legend>Carte personnelle et présentation</legend><input id="pour" maxlength="40" placeholder="Pour : nom du destinataire" aria-label="Pour"><input id="de" maxlength="40" placeholder="De : votre nom" aria-label="De"><textarea id="msg" maxlength="200" rows="1" placeholder="Message : « Joyeux anniversaire… »" aria-label="Message"></textarea></fieldset>
