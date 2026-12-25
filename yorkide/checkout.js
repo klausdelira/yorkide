@@ -681,6 +681,12 @@
     listB.unshift(orderRecord);
     localStorage.setItem("yorkideOrders", JSON.stringify(listB));
 
+    if (state.source === "cart") { // commande enregistrée : on retire maintenant ces articles du panier
+      const sent = state.items.map((i) => i.id);
+      const rest = JSON.parse(localStorage.getItem("yorkideCart") || "[]").filter((i) => !sent.includes(i.id));
+      localStorage.setItem("yorkideCart", JSON.stringify(rest));
+      localStorage.setItem("yorkide_cart", JSON.stringify(rest));
+    }
     localStorage.removeItem("yorkidePendingCheckout");
     localStorage.removeItem("yorkideBuyNowItem");
     localStorage.removeItem("yorkideBuyNowItem");
