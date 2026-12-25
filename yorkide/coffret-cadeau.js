@@ -4,7 +4,7 @@
   var $ = function (i) { return document.getElementById(i); };
   var all = typeof YORKIDE_PRODUCTS !== "undefined" ? YORKIDE_PRODUCTS : [];
   var isBox = function (p) { return p.category === "Emballage"; };
-  var stocked = all.filter(function (p) { return p.stock === undefined || Number(p.stock) > 0; });
+  var stocked = all.filter(function (p) { return p.stockTracked === false || p.stock === undefined || Number(p.stock) > 0; });
   var htg = function (p) { return Math.round((Number(p.priceUsd) || 0) * 132); };
   var fmt = function (n) { return n.toLocaleString("fr-FR") + " HTG"; };
   var mode = "simple", chosen = {};
