@@ -1,0 +1,13 @@
+/* Studio et suivi des paniers (pages admin ajoutées) */
+.yks-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.yks-grid>div{min-width:0}
+.yks-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.yks-frame{width:100%;height:560px;border:2px solid #cfd2de;border-radius:16px;background:#fff;margin-top:10px}
+.yks-products{max-height:240px;overflow:auto;border:1px solid #e3e5ee;border-radius:12px;padding:0 8px}
+.yks-products input[type=number]{width:90px!important;flex:none}
+.yks-tag{display:inline-block;margin:0 4px 4px 0;padding:2px 9px;border-radius:12px;background:#eef0f5;font-size:12px;font-weight:700}
+.yks-gift{background:#fde7ef;color:#8a1544}
+.yks-item{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #eef0f5;overflow-wrap:anywhere}
+.yks-item img{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none}
+.yks-giftbox{margin-top:8px;padding:10px 12px;border:1px dashed #c95377;border-radius:12px;white-space:pre-wrap}
+.yks-item strong,.yks-item small{display:block}

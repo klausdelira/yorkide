@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coupons sur un produit — Admin Yorkide</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="admin.webmanifest">
+<link rel="stylesheet" href="yk-noir-or.css">
+<link rel="stylesheet" href="admin-common.css">
+</head>
+<body class="yka-page">
+<main class="yka-main">
+<div class="yka-card"><h2>Coupon sur un produit</h2>
+<label for="prod">Produit</label><select id="prod"></select>
+<label for="code">Code coupon</label><input id="code" placeholder="Ex : BIENVENUE10">
+<label for="pct">Réduction (%)</label><input id="pct" type="number" min="1" max="90">
+<button type="button" class="yka-btn" id="go">Enregistrer le coupon</button></div>
+<p class="yka-state" id="state"></p>
+<div class="yka-card"><h2>Coupons actifs</h2><div id="list"></div></div>
+</main>
+<script src="yorkide-config.js"></script>
+<script src="admin-common.js"></script>
+<script>
+(function () {
+"use strict";
+if (!YKA.token()) return;
+var $ = function (i) { return document.getElementById(i); };
+function say(t) { $("state").textContent = t; }
+function fail(e) { say(e.message); }
+function save(row, msg) {
+  return YKA.api("yk_flags?on_conflict=product", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(row) })
+    .then(function () { say(msg); load(); }).catch(fail);
+}
+function load() {
+  YKA.api("yk_flags?select=product,code,pct&pct=not.is.null").then(function (l) {
+    $("list").textContent = l.length ? "" : "Aucun coupon.";
+    l.forEach(function (r) {
+      var row = YKA.el("div", "yka-row"), d = YKA.el("div", null, r.product), b = YKA.el("button", "yka-small", "Retirer");
+      d.appendChild(YKA.el("small", null, r.code + " · -" + r.pct + " %"));
+      b.type = "button"; b.onclick = function () { save({ product: r.product, code: null, pct: null }, "Coupon retiré."); };
+      row.append(d, b); $("list").appendChild(row);
+    });
+  }).catch(fail);
+}
+YKA.watchProducts(function (l) { YKA.fillSelect($("prod"), l); }, fail);
+$("go").onclick = function () {
+  var code = $("code").value.trim().toUpperCase(), pct = Number($("pct").value);
+  if (!$("prod").value || !code || !(pct >= 1 && pct <= 90)) return say("Choisissez un produit, un code et un pourcentage de 1 à 90.");
+  save({ product: $("prod").value, code: code, pct: pct }, "Coupon enregistré.");
+};
+load();
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>

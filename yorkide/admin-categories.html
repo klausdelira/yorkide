@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catégories — Admin Yorkide</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="admin.webmanifest">
+<link rel="stylesheet" href="yk-noir-or.css">
+<link rel="stylesheet" href="admin-common.css">
+</head>
+<body class="yka-page">
+<main class="yka-main">
+<div class="yka-card"><h2>Nouvelle catégorie</h2>
+<label for="name">Nom</label><input id="name" placeholder="Ex : Sport">
+<button type="button" class="yka-btn" id="add">Ajouter la catégorie</button></div>
+<div class="yka-card"><h2>Modifier une catégorie</h2>
+<label for="cat">Catégorie</label><select id="cat"></select>
+<button type="button" class="yka-btn" id="ren">Renommer</button>
+<button type="button" class="yka-btn" id="del">Supprimer</button></div>
+<div class="yka-card"><h2>Sous-catégories</h2><div id="list"></div>
+<label for="sname">Nouvelle sous-catégorie</label><input id="sname">
+<label for="simg">Photo (facultative)</label><input id="simg" type="file" accept="image/*">
+<button type="button" class="yka-btn" id="sadd">Ajouter la sous-catégorie</button></div>
+<p class="yka-state" id="state">Chargement…</p>
+</main>
+<script src="yorkide-config.js"></script>
+<script src="admin-common.js"></script>
+<script src="yorkide-guard.js"></script>
+<script src="catalogue-data.js"></script>
+<script src="categories-db.js"></script>
+<script>
+(function () {
+"use strict";
+if (!YKA.token()) return;
+var $ = function (i) { return document.getElementById(i); };
+function say(t) { $("state").textContent = t; }
+function fail(e) { say(e.message); }
+var data = null;
+function fixed(c) { return c.id === "cat-tout" || c.id === "cat-vedette"; }
+function editable() { return data.filter(function (c) { return !fixed(c); }); }
+function current() { return editable().find(function (c) { return c.id === $("cat").value; }); }
+function same(a, b) { return a.trim().toLowerCase() === b.trim().toLowerCase(); }
+function draw(keep) {
+  keep = keep || $("cat").value;
+  $("cat").textContent = "";
+  editable().forEach(function (c) { var o = YKA.el("option", null, c.name); o.value = c.id; $("cat").appendChild(o); });
+  if (editable().some(function (c) { return c.id === keep; })) $("cat").value = keep;
+  drawSubs();
+}
+function drawSubs() {
+  var c = current(), box = $("list"); box.textContent = "";
+  ((c && c.subCategories) || []).forEach(function (s) {
+    var row = YKA.el("div", "yka-row"), r = YKA.el("button", "yka-small", "✎"), x = YKA.el("button", "yka-small", "✕");
+    r.type = x.type = "button"; r.setAttribute("aria-label", "Renommer " + s.name); x.setAttribute("aria-label", "Supprimer " + s.name);
+    r.onclick = function () { renameSub(c, s); }; x.onclick = function () { removeSub(c, s); };
+    row.append(YKA.el("div", null, s.name), r, x); box.appendChild(row);
+  });
+  if (!box.children.length) box.textContent = "Aucune sous-catégorie.";
+}
+function save(next, msg, keep) {
+  return YKA.api("yk_catalog?on_conflict=id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ id: 1, data: next }) })
+    .then(function () { data = next; localStorage.setItem("ykCategories", JSON.stringify(next)); draw(keep); say(msg); });
+}
+function copy() { return JSON.parse(JSON.stringify(data)); }
+function used(filter) { return YKA.api("products?select=title&is_active=eq.true&" + filter).then(function (l) { return l.length; }); }
+function eq(col, v) { return col + "=eq." + encodeURIComponent(v); }
+function patch(path, body) { return YKA.api(path, { method: "PATCH", body: JSON.stringify(body) }); }
+function ask(old) { var n = (prompt("Nouveau nom :", old) || "").trim(); return n && n !== old ? n : null; }
+$("cat").onchange = drawSubs;
+$("add").onclick = function () {
+  var n = $("name").value.trim(); if (!n) return say("Entrez un nom.");
+  if (data.some(function (c) { return same(c.name, n); })) return say("Cette catégorie existe déjà.");
+  var next = copy(), id = "cat-" + Date.now();
+  next.push({ id: id, name: n, badge: "", subCategories: [] });
+  save(next, "Catégorie ajoutée.", id).then(function () { $("name").value = ""; }).catch(fail);
+};
+$("ren").onclick = function () {
+  var c = current(); if (!c) return;
+  var n = ask(c.name); if (!n) return;
+  if (data.some(function (x) { return x.id !== c.id && same(x.name, n); })) return say("Ce nom existe déjà.");
+  var next = copy(); next.find(function (x) { return x.id === c.id; }).name = n;
+  save(next, "Catégorie renommée.", c.id).then(function () {
+    return Promise.all([patch("products?" + eq("category", c.name), { category: n }), patch("yk_offers?" + eq("target", c.name), { target: n })]);
+  }).catch(fail);
+};
+$("del").onclick = function () {
+  var c = current(); if (!c) return;
+  used(eq("category", c.name)).then(function (n) {
+    if (n) return say("Impossible : " + n + " produit(s) dans cette catégorie. Déplacez-les d'abord.");
+    if (confirm("Supprimer « " + c.name + " » ?")) return save(copy().filter(function (x) { return x.id !== c.id; }), "Catégorie supprimée.");
+  }).catch(fail);
+};
+function picture(name) {
+  var f = $("simg").files[0];
+  return f ? YKA.uploadImage(f) : Promise.resolve(imageParDefaut(name));
+}
+$("sadd").onclick = function () {
+  var c = current(), n = $("sname").value.trim(); if (!c || !n) return say("Entrez un nom.");
+  if ((c.subCategories || []).some(function (s) { return same(s.name, n); })) return say("Cette sous-catégorie existe déjà.");
+  $("sadd").disabled = true;
+  picture(n).then(function (img) {
+    var next = copy(), t = next.find(function (x) { return x.id === c.id; });
+    (t.subCategories = t.subCategories || []).push({ id: "sub-" + Date.now(), name: n, img: img });
+    return save(next, "Sous-catégorie ajoutée.", c.id).then(function () { $("sname").value = ""; $("simg").value = ""; });
+  }).catch(fail).then(function () { $("sadd").disabled = false; });
+};
+function renameSub(c, s) {
+  var n = ask(s.name); if (!n) return;
+  if (c.subCategories.some(function (x) { return x.id !== s.id && same(x.name, n); })) return say("Ce nom existe déjà.");
+  var elsewhere = data.some(function (x) { return x.id !== c.id && (x.subCategories || []).some(function (y) { return y.name === s.name; }); });
+  var next = copy(); next.find(function (x) { return x.id === c.id; }).subCategories.find(function (x) { return x.id === s.id; }).name = n;
+  save(next, "Sous-catégorie renommée.", c.id).then(function () {
+    var jobs = [patch("products?" + eq("category", c.name) + "&" + eq("sub_category", s.name), { sub_category: n })];
+    if (!elsewhere) jobs.push(patch("yk_offers?" + eq("target", s.name), { target: n }));
+    return Promise.all(jobs);
+  }).catch(fail);
+}
+function removeSub(c, s) {
+  used(eq("category", c.name) + "&" + eq("sub_category", s.name)).then(function (n) {
+    if (n) return say("Impossible : " + n + " produit(s) dans cette sous-catégorie.");
+    if (!confirm("Supprimer « " + s.name + " » ?")) return;
+    var next = copy(), t = next.find(function (x) { return x.id === c.id; });
+    t.subCategories = t.subCategories.filter(function (x) { return x.id !== s.id; });
+    return save(next, "Sous-catégorie supprimée.", c.id);
+  }).catch(fail);
+}
+YKA.api("yk_catalog?id=eq.1&select=data").then(function (d) {
+  data = d[0] && Array.isArray(d[0].data) ? d[0].data : JSON.parse(JSON.stringify(YORKIDE_CATEGORIES));
+  draw(); say("");
+}).catch(function () { say("Lancez d'abord mise-a-jour.sql dans Supabase."); });
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>

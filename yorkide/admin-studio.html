@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio thèmes, événements et infos — Admin Yorkide</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="admin.webmanifest">
+<link rel="stylesheet" href="yk-noir-or.css">
+<link rel="stylesheet" href="admin-common.css">
+<link rel="stylesheet" href="admin-studio.css">
+</head>
+<body class="yka-page">
+<main class="yka-main">
+
+<div class="yka-card"><h2>Événements</h2><div id="evList">Chargement…</div>
+<button type="button" class="yka-btn" id="evNew">Nouvel événement</button></div>
+<form class="yka-card" id="evForm" hidden><h2 id="evHead">Événement</h2>
+<label for="evName">Nom</label><input id="evName" required maxlength="80">
+<label for="evType">Type</label><select id="evType"><option value="discount">Réduction sur toutes les commandes</option><option value="points_buy">Achat avec les points</option></select>
+<div class="yks-grid"><div><label for="evStart">Début</label><input id="evStart" type="datetime-local" required></div><div><label for="evEnd">Fin</label><input id="evEnd" type="datetime-local" required></div></div>
+<label class="yka-check"><input type="checkbox" id="evOn" checked> Événement activé</label>
+<div id="boxDiscount"><label for="evPct">Réduction (%)</label><input id="evPct" type="number" min="1" max="90">
+<label class="yka-check"><input type="checkbox" id="evNoEarn"> Ne pas donner de points</label>
+<label class="yka-check"><input type="checkbox" id="evNoUse"> Bloquer l’utilisation des points</label></div>
+<div id="boxPoints" hidden><label>Produits (prix en points, vide = automatique)</label><div class="yks-products" id="evProducts"></div>
+<label for="evMax">Limite de points par client (0 = sans limite)</label><input id="evMax" type="number" min="0"></div>
+<label for="evMsg">Message aux clients</label><textarea id="evMsg" rows="2" maxlength="300"></textarea>
+<label for="evTheme">Thème du studio (fond et décor)</label><select id="evTheme"></select>
+<div class="yks-grid"><div><label for="evAccent">Couleur de la bannière</label><input id="evAccent" type="color" value="#d4a017"></div><div><label for="evEmoji">Emoji</label><input id="evEmoji" maxlength="4"></div></div>
+<button type="submit" class="yka-btn">Enregistrer l’événement</button>
+<button type="button" class="yka-btn" id="evCancel">Annuler</button></form>
+
+<div class="yka-card"><h2>Thèmes (saisons et fêtes)</h2>
+<label for="thSel">Thème à modifier</label><select id="thSel"></select>
+<label for="thName">Nom</label><input id="thName" maxlength="40">
+<div class="yks-grid"><div><label for="thAccent">Couleur principale</label><input id="thAccent" type="color"></div><div><label for="thBg1">Fond (haut)</label><input id="thBg1" type="color"></div></div>
+<div class="yks-grid"><div><label for="thBg2">Fond (bas)</label><input id="thBg2" type="color"></div><div><label class="yka-check"><input type="checkbox" id="thNoBg"> Garder le fond actuel</label></div></div>
+<label for="thImg">Image de fond (lien https, facultatif)</label><input id="thImg" type="url" placeholder="https://">
+<label for="thFile">…ou envoyer une image du téléphone</label><input id="thFile" type="file" accept="image/*">
+<label for="thIcons">Décor : emojis séparés par des espaces</label><input id="thIcons" placeholder="🎄 ❄️ ⭐">
+<div class="yks-grid"><div><label for="thAnim">Animation</label><select id="thAnim"><option value="fall">Qui tombent</option><option value="float">Qui flottent</option><option value="fixed">Fixes en haut et en bas</option><option value="none">Aucun décor</option></select></div>
+<div><label for="thCount">Quantité (1-30)</label><input id="thCount" type="number" min="1" max="30"></div></div>
+<label class="yka-check"><input type="checkbox" id="thAuto"> Activer automatiquement à ces dates, chaque année</label>
+<div class="yks-grid"><div><label for="thFrom">Du (mois-jour)</label><input id="thFrom" placeholder="12-01" maxlength="5"></div><div><label for="thTo">Au (mois-jour)</label><input id="thTo" placeholder="12-31" maxlength="5"></div></div>
+<div class="yks-actions"><button type="button" class="yka-small" id="thTest">👁️ Tester</button><button type="button" class="yka-small" id="thNew">+ Nouveau</button><button type="button" class="yka-small" id="thDel">Supprimer</button></div>
+<label for="forced">Thème affiché maintenant</label><select id="forced"></select></div>
+
+<div class="yka-card"><h2>Informations du site</h2>
+<div id="infoFields"></div>
+<label for="repl">Remplacer d’autres textes (une ligne : ancien texte =&gt; nouveau texte)</label><textarea id="repl" rows="4" placeholder="Boutik &amp; B2B => Votre boutique"></textarea></div>
+
+<div class="yka-card"><h2>Tester puis publier</h2>
+<p>Vos changements restent un brouillon sur cet appareil tant que vous ne publiez pas.</p>
+<button type="button" class="yka-btn" id="prev">👁️ Aperçu du brouillon</button>
+<button type="button" class="yka-btn" id="publish">✅ Publier sur le site</button>
+<button type="button" class="yka-btn" id="reset">Revenir à la version publiée</button>
+<div class="yks-actions"><a href="index.html?roue=test" target="_blank" rel="noopener">Tester la roue du samedi</a></div>
+<iframe class="yks-frame" id="frame" title="Aperçu du site" hidden></iframe></div>
+<p class="yka-state" id="state" role="status"></p>
+</main>
+<script src="yorkide-config.js"></script>
+<script src="admin-common.js"></script>
+<script src="admin-studio.js"></script>
+<script src="pwa.js"></script>
+</body>
+</html>
