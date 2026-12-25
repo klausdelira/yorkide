@@ -244,7 +244,7 @@
       if (buckets.size === 0) buckets.set(String(new Date().getFullYear()), 0);
     }
 
-    drawBarChart(
+    drawSalesCurve(
       document.getElementById("salesChartCanvas"),
       Array.from(buckets.keys()),
       Array.from(buckets.values()),
@@ -283,6 +283,54 @@
       Temps moyen pour écouler un lot : <strong>${avgHours} h</strong>
     `;
   };
+
+  // Courbe des ventes : affichage seulement
+  function drawSalesCurve(canvas, labels, values) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const width = (canvas.width = canvas.parentElement.clientWidth - 20);
+    const height = canvas.height;
+    const left = 40, top = 14, w = width - left - 14, h = height - top - 28;
+    const max = Math.max(...values, 1);
+    const step = labels.length > 1 ? w / (labels.length - 1) : 0;
+    const pts = values.map((v, i) => [step ? left + i * step : left + w / 2, top + h - (v / max) * h]);
+    const short = (n) => (n >= 1e6 ? +(n / 1e6).toFixed(1) + "M" : n >= 1e3 ? +(n / 1e3).toFixed(1) + "K" : String(Math.round(n)));
+    ctx.font = "10px sans-serif";
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.fillStyle = "#64748b";
+    ctx.textAlign = "right";
+    ctx.setLineDash([4, 4]);
+    const ticks = max < 4 ? [0, max] : [0, max / 4, max / 2, (max * 3) / 4, max];
+    ticks.forEach((t) => {
+      const y = top + h - (t / max) * h;
+      ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + w, y); ctx.stroke();
+      ctx.fillText(short(t), left - 6, y + 3);
+    });
+    ctx.setLineDash([]);
+    ctx.textAlign = "center";
+    const every = step && step < 26 ? 2 : 1;
+    labels.forEach((l, i) => { if (i % every === 0) ctx.fillText(l, pts[i][0], top + h + 18); });
+    if (!pts.length) return;
+    // points de contrôle à la même hauteur : la courbe ne dépasse jamais les valeurs
+    const trace = () => {
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) {
+        const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], mx = (x0 + x1) / 2;
+        ctx.bezierCurveTo(mx, y0, mx, y1, x1, y1);
+      }
+    };
+    const fill = ctx.createLinearGradient(0, top, 0, top + h);
+    fill.addColorStop(0, "rgba(14,90,115,.22)");
+    fill.addColorStop(1, "rgba(14,90,115,0)");
+    ctx.beginPath(); trace();
+    ctx.lineTo(pts[pts.length - 1][0], top + h); ctx.lineTo(pts[0][0], top + h);
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.beginPath(); trace();
+    ctx.strokeStyle = "#0e5a73"; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = "#0e5a73";
+    pts.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill(); });
+  }
 
   function drawBarChart(canvas, labels, values, barColor) {
     if (!canvas) return;
