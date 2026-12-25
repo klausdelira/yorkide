@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zones de livraison — Admin Yorkide</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="admin.webmanifest">
+<link rel="stylesheet" href="admin-yorkide.css">
+</head>
+<body class="yka-page">
+<main class="yka-main">
+<nav class="yk-sub" aria-label="Sous-menu"><a href="admin.html#tab-orders">Commandes</a><a href="admin-paniers.html">Suivi des paniers</a><a href="admin-zones.html" class="on" aria-current="page">Zones de livraison</a><a href="admin-taux.html">Taux du dollar</a></nav>
+<div class="yka-card"><h2>Zones actives (prix en HTG)</h2><div id="list">Chargement…</div></div>
+<div class="yka-card"><h2>Ajouter une zone</h2>
+<label for="zname">Nom de la zone</label><input id="zname" placeholder="Ex : Delmas 33">
+<label for="zfee">Frais de livraison (HTG)</label><input id="zfee" type="number" min="0">
+<button type="button" class="yka-btn" id="add">Ajouter la zone</button></div>
+<p class="yka-state" id="state"></p>
+</main>
+<script src="yorkide-config.js"></script>
+<script src="admin-common.js"></script>
+<script>
+(function () {
+"use strict";
+if (!YKA.token()) return;
+var $ = function (i) { return document.getElementById(i); };
+function say(t) { $("state").textContent = t; }
+function fail(e) { say(e.message); }
+var H = { Prefer: "return=representation" };
+function eq(n) { return "delivery_zones?zone=eq." + encodeURIComponent(n); }
+function change(path, method, body, msg) {
+  return YKA.api(path, { method: method, headers: H, body: JSON.stringify(body) }).then(function (d) {
+    if (!d || !d.length) throw new Error("Refusé par le serveur : reconnectez-vous.");
+    say(msg); load();
+  }).catch(fail);
+}
+function load() {
+  YKA.api("delivery_zones?is_active=eq.true&select=zone,fee_htg&order=fee_htg,zone").then(function (d) {
+    $("list").textContent = d.length ? "" : "Aucune zone.";
+    d.forEach(function (z) {
+      var row = YKA.el("div", "yka-row"), f = YKA.el("input", "yka-fee"), s = YKA.el("button", "yka-small", "OK"), x = YKA.el("button", "yka-small", "✕");
+      f.type = "number"; f.min = "0"; f.value = z.fee_htg; f.setAttribute("aria-label", "Prix pour " + z.zone);
+      s.type = x.type = "button"; x.setAttribute("aria-label", "Retirer " + z.zone);
+      s.onclick = function () { if (f.value === "" || !(Number(f.value) >= 0)) return say("Prix invalide."); change(eq(z.zone), "PATCH", { fee_htg: Number(f.value) }, "Prix enregistré."); };
+      x.onclick = function () { if (confirm("Retirer « " + z.zone + " » ?")) change(eq(z.zone), "PATCH", { is_active: false }, "Zone retirée."); };
+      row.append(YKA.el("div", null, z.zone), f, s, x); $("list").appendChild(row);
+    });
+  }).catch(fail);
+}
+$("add").onclick = function () {
+  var n = $("zname").value.trim(), v = $("zfee").value;
+  if (!n || /[|~]/.test(n) || v === "" || !(Number(v) >= 0)) return say("Entrez un nom et un prix valides.");
+  YKA.api(eq(n) + "&select=zone").then(function (d) {
+    return d.length ? change(eq(n), "PATCH", { fee_htg: Number(v), is_active: true }, "Zone ajoutée.")
+      : change("delivery_zones", "POST", { zone: n, fee_htg: Number(v), is_active: true }, "Zone ajoutée.");
+  }).then(function () { $("zname").value = ""; $("zfee").value = ""; }).catch(fail);
+};
+load();
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+/* Yorkide Admin : feuille unique (remplace admin, admin-common, admin-studio, yk-admin) */
+:root{--side:#0f172a;--bg:#f1f5f9;--card:#fff;--line:#e2e8f0;--ink:#0f172a;--mute:#64748b;--accent:#0e5a73;--sky:#0ea5e9;--red:#dc2626;--w:256px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif}
+a{color:var(--accent)}img,video,canvas{max-width:100%}
+h1,h2,h3{line-height:1.3}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:var(--ink);font:inherit}
+input[type=checkbox],input[type=radio]{width:auto}input[type=color]{height:42px;padding:4px}
+label{display:block;margin:10px 0 4px;font-weight:600}
+button{padding:9px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:600 13px/1.3 Inter,system-ui,sans-serif;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.btn-primary,.gate-btn,.yka-btn{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-secondary{background:var(--bg)}
+/* Connexion */
+.admin-gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--side)}
+.gate-card{width:100%;max-width:390px;padding:24px;border-radius:14px;background:#fff}
+.gate-card p{margin:6px 0 12px;color:var(--mute)}.gate-badge{color:var(--accent);font-weight:700}.gate-btn{width:100%;margin-top:16px;padding:12px}
+/* Topbar */
+.yka-bar{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:8px;height:60px;padding:0 16px;background:#fff;border-bottom:1px solid var(--line)}
+.yka-bar h1{flex:1;min-width:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yka-icon{position:relative;min-height:38px}
+.yka-count{position:absolute;top:-6px;right:-6px;min-width:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;line-height:18px}
+.admin-topbar{display:none}
+/* Menu : déroulant sur mobile, sidebar fixe sur grand écran */
+.yka-drop{position:fixed;top:60px;right:0;z-index:120;display:none;flex-direction:column;width:min(300px,100%);max-height:calc(100vh - 60px);overflow:auto;background:#fff;border:1px solid var(--line);box-shadow:0 12px 30px #0f172a26}
+.yka-drop.open{display:flex}
+.yka-drop a{display:flex;justify-content:space-between;gap:8px;padding:12px 16px;color:var(--ink);text-decoration:none}
+#ykaMenu{left:0;right:auto;padding:8px 10px 20px;background:var(--side);border:0}
+#ykaMenu a,#ykaMenu button.yka-item{display:block;flex:none;width:100%;padding:9px 12px;border:0;border-radius:8px;background:none;color:#cbd5e1;text-align:left;font:500 14px/1.4 Inter,system-ui,sans-serif}
+#ykaMenu a:hover,#ykaMenu button.yka-item:hover{background:#1e293b}
+#ykaMenu a.active,#ykaMenu button.yka-item.active{background:#1e293b;color:#fff;box-shadow:inset 3px 0 0 var(--sky)}
+@media(min-width:900px){
+#ykaMenu{display:flex;top:0;bottom:0;width:var(--w);max-height:none}
+#ykaMenu::after{content:"Yorkide Administration";order:-1;padding:8px 12px 16px;color:#fff;font-weight:700;font-size:16px}
+#adminShell,body.yka-page{padding-left:var(--w)}
+.yka-bar{padding:0 24px}.yka-bar .yka-icon[aria-label="Ouvrir le menu"]{display:none}
+}
+/* Sous-onglets */
+.yk-sub{display:flex;gap:4px;overflow-x:auto;margin-bottom:20px;padding:8px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.yk-sub a,.yk-sub button{flex:none;padding:8px 14px;border:0;border-radius:8px;background:none;color:var(--mute);font:600 13px Inter,system-ui,sans-serif;text-decoration:none}
+.yk-sub .on{background:#e0f2fe;color:var(--accent)}.yk-sub .yk-lock{margin-left:auto;color:var(--red)}
+/* Mise en page et cartes */
+.admin-main,.yka-main{max-width:1200px;margin:0 auto;padding:20px 16px 120px}
+.tab-panel{display:none}.tab-panel.active{display:block}
+.panel-box,.yka-card,.chart-card,.stat-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 2px 8px #0f172a0d}
+.panel-box,.yka-card{margin-bottom:16px;overflow-x:auto}
+.box-title,.yka-card h2{font-size:16px;margin-bottom:12px}
+.panel-head-row{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:12px}
+.filter-controls{display:flex;flex-wrap:wrap;gap:8px}.filter-controls>*,.search-mini{width:auto;min-width:160px}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.stat-card span,.stat-card small{display:block;color:var(--mute)}.stat-card strong{display:block;font-size:26px;margin:4px 0}
+.charts-two-col,.two-col-forms,.form-grid,.yks-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+.full-col{grid-column:1/-1}
+.season-summary{margin-top:14px;padding:12px;background:var(--bg);border-radius:8px}
+.form-btns,.yks-actions,.pts-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.pts-controls input{width:90px}
+/* Listes */
+.row-item,.yka-row,.yks-item,.sub-list>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row-item:last-child,.yka-row:last-child{border:0}
+.yka-row>div{flex:1;min-width:0}.yka-row small,.yks-item strong,.yks-item small{display:block}.yka-row small{color:var(--mute)}
+.yka-row input.yka-fee,.yks-products input[type=number]{width:90px;flex:none}
+.prod-left{display:flex;align-items:center;gap:12px;min-width:0}
+.prod-thumb,.yks-item img{width:56px;height:56px;object-fit:cover;border-radius:8px;flex:none}
+.badge-pill,.yks-tag{display:inline-block;padding:2px 10px;border-radius:20px;background:#e0f2fe;color:var(--accent);font-size:12px;font-weight:600}
+.mini-btn{padding:6px 12px}.mini-btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+.order-status-select{width:auto}
+.toast{position:fixed;right:16px;bottom:16px;z-index:200;max-width:90%;padding:12px 16px;border-radius:10px;background:var(--side);color:#fff;opacity:0;pointer-events:none}.toast.show{opacity:1}
+/* Pages séparées */
+.yka-page input:not([type=checkbox],[type=radio]),.yka-page select,.yka-page textarea{display:block}
+.yka-page .yka-check{display:flex;align-items:center;gap:8px}
+.yka-btn{width:100%;margin-top:12px;padding:12px}.yka-small{width:auto;margin:0;padding:7px 12px}
+.yka-state{min-height:1.4em;font-weight:600}.yka-page video{width:100%;margin-top:8px;border-radius:10px;background:#000}
+/* Studio et paniers */
+.yks-frame{width:100%;height:560px;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.yks-products{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:0 8px}
+.yks-item{justify-content:flex-start;overflow-wrap:anywhere}.yks-gift{background:#fce7f3;color:#9d174d}
+.yks-giftbox{margin-top:8px;padding:10px 12px;border:1px dashed #db2777;border-radius:10px;white-space:pre-wrap}
+/* Conversations */
+.msg{width:fit-content;max-width:82%;margin:8px 0;padding:10px 14px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.me{margin-left:auto;background:#e0f2fe}.them{background:#fff;border:1px solid var(--line)}
+.thread{padding:11px 8px;border-bottom:1px solid var(--line);cursor:pointer}.thread.on{background:#e0f2fe;font-weight:700}
+body[data-channel] footer{position:fixed;bottom:0;left:0;right:0;z-index:90;display:flex;gap:8px;padding:10px;background:#fff;border-top:1px solid var(--line)}
+body[data-channel] footer textarea{flex:1}
+@media(min-width:900px){body[data-channel] footer{left:var(--w)}}
+/* Ordre et familles du menu */
+#ykaMenu [data-tab="tab-overview"],#ykaMenu [href="admin.html#tab-overview"]{order:2}
+#ykaMenu [data-tab="tab-overview"]::before,#ykaMenu [href="admin.html#tab-overview"]::before{content:"Trafic et ventes";display:block;margin:4px -12px 10px;padding-top:12px;border-top:1px solid #1e293b;color:#94a3b8;font-size:12px;font-weight:400}
+#ykaMenu [href="admin-export.html"]{order:4}
+#ykaMenu [data-tab="tab-products"],#ykaMenu [href="admin.html#tab-products"]{order:6}
+#ykaMenu [data-tab="tab-products"]::before,#ykaMenu [href="admin.html#tab-products"]::before{content:"Catalogue et stock";display:block;margin:4px -12px 10px;padding-top:12px;border-top:1px solid #1e293b;color:#94a3b8;font-size:12px;font-weight:400}
+#ykaMenu [href="admin-modifier.html"]{order:8}
+#ykaMenu [href="admin-restaurer.html"]{order:10}
+#ykaMenu [href="admin-categories.html"]{order:12}
+#ykaMenu [data-tab="tab-stock"],#ykaMenu [href="admin.html#tab-stock"]{order:14}
+#ykaMenu [href="admin-videos.html"]{order:16}
+#ykaMenu [href="admin-badges.html"]{order:18}
+#ykaMenu [href="admin-offers.html"]{order:20}
+#ykaMenu [href="admin-coupons-produit.html"]{order:22}
+#ykaMenu [data-tab="tab-coupons"],#ykaMenu [href="admin.html#tab-coupons"]{order:24}
+#ykaMenu [href="admin-alerts.html"]{order:26}
+#ykaMenu [href="admin-alerts.html"]::before{content:"Clients et points";display:block;margin:4px -12px 10px;padding-top:12px;border-top:1px solid #1e293b;color:#94a3b8;font-size:12px;font-weight:400}
+#ykaMenu [href="admin-support.html"]{order:28}
+#ykaMenu [href="admin-nego.html"]{order:30}
+#ykaMenu [data-tab="tab-members"],#ykaMenu [href="admin.html#tab-members"]{order:32}
+#ykaMenu [href="admin-clients.html"]{order:34}
+#ykaMenu [data-tab="tab-events"],#ykaMenu [href="admin.html#tab-events"]{order:36}
+#ykaMenu [data-tab="tab-events"]::before,#ykaMenu [href="admin.html#tab-events"]::before{content:"Événements et sécurité";display:block;margin:4px -12px 10px;padding-top:12px;border-top:1px solid #1e293b;color:#94a3b8;font-size:12px;font-weight:400}
+#ykaMenu [href="admin-studio.html"]{order:38}
+#ykaMenu [data-tab="tab-wheel"],#ykaMenu [href="admin.html#tab-wheel"]{order:40}
+#ykaMenu [data-tab="tab-popups"],#ykaMenu [href="admin.html#tab-popups"]{order:42}
+#ykaMenu [href="admin-motdepasse.html"]{order:44}
+#ykaMenu [data-tab="tab-orders"],#ykaMenu [href="admin.html#tab-orders"]{order:46}
+#ykaMenu [data-tab="tab-orders"]::before,#ykaMenu [href="admin.html#tab-orders"]::before{content:"Commandes et zones";display:block;margin:4px -12px 10px;padding-top:12px;border-top:1px solid #1e293b;color:#94a3b8;font-size:12px;font-weight:400}
+#ykaMenu [href="admin-paniers.html"]{order:48}
+#ykaMenu [href="admin-zones.html"]{order:50}
+#ykaMenu [href="admin-taux.html"]{order:52}
+#ykaMenu [href="index.html"]{order:90}
+#ykaMenu button.yka-item:not([data-tab]){order:91;color:#f87171}

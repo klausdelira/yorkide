@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suivi des paniers — Admin Yorkide</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="admin.webmanifest">
+<link rel="stylesheet" href="admin-yorkide.css">
+</head>
+<body class="yka-page">
+<main class="yka-main">
+<nav class="yk-sub" aria-label="Sous-menu"><a href="admin.html#tab-orders">Commandes</a><a href="admin-paniers.html" class="on" aria-current="page">Suivi des paniers</a><a href="admin-zones.html">Zones de livraison</a><a href="admin-taux.html">Taux du dollar</a></nav>
+
+<div class="yka-card"><h2>Suivi des paniers</h2><div id="summary">Chargement…</div>
+<label for="fType">Type de panier</label><select id="fType"></select>
+<div class="yks-grid"><div><label for="fWho">Client</label><select id="fWho"><option value="">Tous</option><option value="member">Membres</option><option value="guest">Visiteurs</option></select></div>
+<div><label for="fAge">Sans changement depuis</label><select id="fAge"><option value="0">Tous</option><option value="1">1 heure</option><option value="24">1 jour</option><option value="168">7 jours</option></select></div></div>
+<label for="fText">Rechercher (nom, téléphone, article)</label><input id="fText" type="search">
+<label class="yka-check"><input type="checkbox" id="fEmpty"> Afficher aussi les paniers vidés</label>
+<button type="button" class="yka-btn" id="reload">Actualiser</button></div>
+<p class="yka-state" id="notice"></p>
+<div id="carts"></div>
+<datalist id="labels"><option value="À relancer"><option value="VIP"><option value="Grosse commande"><option value="Contacté"><option value="Litige"></datalist>
+<p class="yka-state" id="state" role="status"></p>
+</main>
+<script src="yorkide-config.js"></script>
+<script src="admin-common.js"></script>
+<script src="admin-paniers.js"></script>
+<script src="pwa.js"></script>
+</body>
+</html>

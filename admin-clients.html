@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fiches clients — Admin Yorkide</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="admin.webmanifest">
+<link rel="stylesheet" href="admin-yorkide.css">
+</head>
+<body class="yka-page">
+<main class="yka-main">
+<nav class="yk-sub" aria-label="Sous-menu"><a href="admin-alerts.html">Alertes clients</a><a href="admin-support.html">Messages & support</a><a href="admin-nego.html">Négociations</a><a href="admin.html#tab-members">Membres et points</a><a href="admin-clients.html" class="on" aria-current="page">Fiches clients</a></nav>
+<div class="yka-card"><label for="q">Chercher (nom ou téléphone)</label><input id="q" type="search"></div>
+<p class="yka-state" id="state"></p>
+<div id="list">Chargement…</div>
+</main>
+<script src="yorkide-config.js"></script>
+<script src="admin-common.js"></script>
+<script src="admin-data.js"></script>
+<script>
+(function () {
+"use strict";
+if (!YKA.token()) return;
+var $ = function (i) { return document.getElementById(i); };
+function say(t) { $("state").textContent = t; }
+function fail(e) { say(e.message); }
+var clients = [];
+function digits(p) { return String(p || "").replace(/\D/g, "").slice(-8); }
+function build(orders, members, accounts) {
+  var list = [], byPhone = {}, byUser = {};
+  function add(name, phone, extra) {
+    var c = { name: name || "Client", phone: phone || "", orders: [], account: false, points: null, address: "" };
+    Object.assign(c, extra); list.push(c);
+    if (digits(phone)) byPhone[digits(phone)] = c;
+    return c;
+  }
+  members.forEach(function (m) { add(m.full_name, m.phone, { account: true, points: Number(m.points) || 0, address: m.street_address || m.delivery_zone || "" }); });
+  accounts.forEach(function (a) { byUser[a.uid] = byPhone[digits(a.phone)] || add(a.name, a.phone, { account: true }); });
+  orders.forEach(function (o) {
+    var c = (o.user_id && byUser[o.user_id]) || byPhone[digits(o.customer_phone)] || add(o.customer_name, o.customer_phone, {});
+    if (o.user_id) byUser[o.user_id] = c;
+    if (!c.address) c.address = [o.delivery_zone, o.customer_address].filter(Boolean).join(" — ");
+    c.orders.push(o);
+  });
+  list.forEach(function (c) { c.spent = c.orders.filter(YKD.isSale).reduce(function (t, o) { return t + YKD.total(o); }, 0); });
+  return list.sort(function (a, b) { return b.spent - a.spent || b.orders.length - a.orders.length || a.name.localeCompare(b.name); });
+}
+function card(c) {
+  var box = YKA.el("details", "yka-card"), head = YKA.el("summary");
+  head.style.cursor = "pointer";
+  head.appendChild(YKA.el("strong", null, c.name));
+  head.appendChild(YKA.el("small", null, " · " + c.orders.length + " commande(s) · " + YKD.money(c.spent)));
+  box.appendChild(head);
+  var info = YKA.el("p", null, (c.phone || "Pas de téléphone") + (c.account ? " · compte inscrit" : " · sans compte") + (c.points != null ? " · " + c.points + " pts" : ""));
+  box.appendChild(info);
+  if (c.address) box.appendChild(YKA.el("p", null, "📍 " + c.address));
+  var d = String(c.phone).replace(/\D/g, ""); if (d.length === 8) d = "509" + d;
+  if (d.length >= 10) { var wa = YKA.el("a", null, "Écrire sur WhatsApp"); wa.href = "https://wa.me/" + d; wa.target = "_blank"; wa.rel = "noopener"; box.appendChild(wa); }
+  c.orders.forEach(function (o) {
+    var row = YKA.el("div", "yka-row"), t = YKA.el("div", null, (o.order_code || o.id) + " · " + YKD.money(YKD.total(o)));
+    t.appendChild(YKA.el("small", null, YKD.date(o.created_at) + " · " + (o.status || "")));
+    t.appendChild(YKA.el("small", null, YKD.items(o).map(function (i) { return (i.title || "Produit") + " x" + (Number(i.qty) || 1); }).join(", ")));
+    row.appendChild(t); box.appendChild(row);
+  });
+  return box;
+}
+function draw() {
+  var q = $("q").value.trim().toLowerCase();
+  var l = clients.filter(function (c) { return !q || c.name.toLowerCase().indexOf(q) >= 0 || String(c.phone).replace(/\s/g, "").indexOf(q.replace(/\s/g, "")) >= 0; });
+  $("list").textContent = l.length ? "" : "Aucun client trouvé.";
+  l.slice(0, 200).forEach(function (c) { $("list").appendChild(card(c)); });
+  say(l.length + " client(s)" + (l.length > 200 ? " — 200 affichés, utilisez la recherche" : ""));
+}
+function rpc(n) { return YKA.api("rpc/" + n, { method: "POST", body: "{}" }).catch(function () { return []; }); }
+$("q").oninput = draw;
+Promise.all([YKD.orders(), rpc("admin_members"), rpc("yk_nego_list")]).then(function (r) {
+  clients = build(r[0], r[1] || [], r[2] || []); draw();
+}).catch(function (e) { $("list").textContent = ""; fail(e); });
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>
