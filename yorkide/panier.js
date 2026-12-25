@@ -917,9 +917,7 @@
       localStorage.removeItem("yorkide_selected_coupon");
     }
 
-    // Retire atik ki kòmande yo nan panye a
-    const remainingCart = getCart().filter((it) => it.selected === false);
-    saveCart(remainingCart);
+    // Atik yo rete nan panye a jiskaske kòmand lan voye (checkout.js retire yo apre)
 
     // Voye kliyan an dirèkteman nan paj checkout la
     localStorage.removeItem("yorkideBuyNowItem");
