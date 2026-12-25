@@ -1,0 +1,5 @@
+body{background:linear-gradient(160deg,#eef0ff,#fff4d6) fixed}
+.admin-tabs .tab-btn{border-radius:30px;background:#fff;color:#17153b;border:0;box-shadow:0 3px 8px #17153b1f;text-decoration:none}
+.admin-tabs .tab-btn.active{background:#17153b;color:#ffc01e}
+.row-item{border-radius:14px;box-shadow:0 3px 10px #17153b14}
+.mini-btn{border-radius:30px}
