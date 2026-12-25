@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nouveau mot de passe — Yorkide</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="stylesheet" href="legal.css" />
+  <style>
+    input{width:100%;padding:12px;margin:6px 0 10px;border:1px solid #eadfca;border-radius:10px;font-size:16px}
+    button.lg-btn{border:0;width:100%;font-size:15px;cursor:pointer}
+  </style>
+</head>
+<body>
+  <header class="lg-top"><a class="back" href="inscription.html">&#8592; Connexion</a><img src="favicon-48.png" alt="" /><strong>Yorkide</strong></header>
+  <main class="lg-wrap">
+    <h1>Nouveau mot de passe</h1>
+    <section class="lg-card">
+      <form id="resetForm">
+        <label for="p1">Nouveau mot de passe</label>
+        <input type="password" id="p1" minlength="6" required autocomplete="new-password" />
+        <label for="p2">Confirmer</label>
+        <input type="password" id="p2" minlength="6" required autocomplete="new-password" />
+        <button type="submit" class="lg-btn">Enregistrer</button>
+      </form>
+      <p id="resetMsg" role="status"></p>
+    </section>
+  </main>
+  <script src="yorkide-config.js"></script>
+  <script>
+  (function () {
+    var sb = window.YORKIDE_SUPABASE || {};
+    var q = new URLSearchParams(location.hash.slice(1));
+    var token = q.get("type") === "recovery" ? q.get("access_token") : null;
+    history.replaceState(null, "", location.pathname);
+    var form = document.getElementById("resetForm"), msg = document.getElementById("resetMsg");
+    if (!token) {
+      form.style.display = "none";
+      msg.textContent = "Ce lien n'est plus valable. Retournez à la connexion et touchez « Mot de passe oublié ».";
+      return;
+    }
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var a = document.getElementById("p1").value, b = document.getElementById("p2").value;
+      if (a !== b) { msg.textContent = "Les deux mots de passe ne correspondent pas."; return; }
+      msg.textContent = "Enregistrement…";
+      fetch(sb.url + "/auth/v1/user", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", apikey: sb.anonKey, Authorization: "Bearer " + token },
+        body: JSON.stringify({ password: a })
+      }).then(function (r) {
+        if (!r.ok) { msg.textContent = "Impossible : le lien a expiré ou le mot de passe est refusé (essayez-en un autre)."; return; }
+        form.style.display = "none";
+        msg.innerHTML = 'Mot de passe changé. <a href="inscription.html">Se connecter</a>';
+      }).catch(function () { msg.textContent = "Connexion impossible. Vérifiez votre internet."; });
+    });
+  })();
+  </script>
+</body>
+</html>

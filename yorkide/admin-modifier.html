@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modifier un produit — Admin Yorkide</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="admin.webmanifest">
+<link rel="stylesheet" href="admin-yorkide.css">
+</head>
+<body class="yka-page">
+<main class="yka-main">
+<nav class="yk-sub" aria-label="Sous-menu"><a href="admin.html#tab-products">Produits</a><a href="admin-modifier.html" class="on" aria-current="page">Modifier un produit</a><a href="admin-restaurer.html">Produits supprimés</a><a href="admin-categories.html">Catégories</a><a href="admin.html#tab-stock">Stock</a><a href="admin-videos.html">Vidéos des produits</a><a href="admin-badges.html">Nouveautés</a><a href="admin-offers.html">Offres spéciales</a><a href="admin-coupons-produit.html">Coupons sur un produit</a><a href="admin.html#tab-coupons">Codes coupon</a></nav>
+<div class="yka-card"><label for="prod">Produit à modifier</label><select id="prod"></select></div>
+<form id="form" class="yka-card">
+<h2>Informations</h2>
+<label for="title">Nom</label><input id="title" required>
+<label for="cat">Catégorie</label><select id="cat"></select>
+<label for="subcat">Sous-catégorie</label><select id="subcat"></select>
+<label for="price">Prix détail ($ US)</label><input id="price" type="number" step="0.01" min="0.1" required>
+<label for="old">Ancien prix ($ US)</label><input id="old" type="number" step="0.01" min="0">
+<label for="whole">Prix de gros ($ US)</label><input id="whole" type="number" step="0.01" min="0.1">
+<label for="min">Seuil de gros (pcs)</label><input id="min" type="number" min="1">
+<label for="nego">Bouton « Proposer mon prix » dès (pcs)</label><input id="nego" type="number" min="1">
+<label class="yka-check"><input type="checkbox" id="tracked"> Suivre le stock</label>
+<label for="stock">Stock</label><input id="stock" type="number" min="0">
+<label for="sizes">Tailles (séparées par des virgules)</label><input id="sizes">
+<label for="colors">Couleurs (ex : Noir:#1e293b, Rouge:#dc2626)</label><input id="colors">
+<label for="desc">Description</label><textarea id="desc" rows="3"></textarea>
+<h2 style="margin-top:18px">Photos</h2><div id="photos"></div>
+<label for="files">Ajouter des photos (téléphone ou PC)</label><input id="files" type="file" accept="image/*" multiple>
+<button type="submit" class="yka-btn" id="save">Enregistrer les modifications</button>
+</form>
+<p class="yka-state" id="state"></p>
+</main>
+<script src="yorkide-config.js"></script>
+<script src="admin-common.js"></script>
+<script src="yorkide-guard.js"></script>
+<script src="catalogue-data.js"></script>
+<script src="categories-db.js"></script>
+<script>
+(function () {
+"use strict";
+if (!YKA.token()) return;
+var $ = function (i) { return document.getElementById(i); };
+function say(t) { $("state").textContent = t; }
+function fail(e) { say(e.message); }
+var list = [], cur = null, photos = [], dirty = false;
+var wanted = new URLSearchParams(location.search).get("id");
+function option(sel, v) { var o = YKA.el("option", null, v); o.value = v; sel.appendChild(o); }
+function cats() { return YORKIDE_CATEGORIES.filter(function (c) { return c.id !== "cat-tout" && c.id !== "cat-vedette"; }); }
+function fillCats(cat, sub) {
+  var names = cats().map(function (c) { return c.name; });
+  if (cat && names.indexOf(cat) < 0) names.push(cat);
+  $("cat").textContent = ""; names.forEach(function (n) { option($("cat"), n); }); if (cat) $("cat").value = cat;
+  var c = cats().find(function (x) { return x.name === $("cat").value; });
+  var subs = c ? (c.subCategories || []).map(function (s) { return s.name; }) : [];
+  if (sub && subs.indexOf(sub) < 0) subs.push(sub);
+  if (!subs.length) subs = ["Général"];
+  $("subcat").textContent = ""; subs.forEach(function (n) { option($("subcat"), n); }); if (sub) $("subcat").value = sub;
+}
+$("cat").onchange = function () { fillCats($("cat").value); };
+function drawPhotos() {
+  var box = $("photos"); box.textContent = "";
+  photos.forEach(function (u, i) {
+    var row = YKA.el("div", "yka-row"), img = YKA.el("img"), d = YKA.el("div", null, i ? "Photo " + (i + 1) : "Photo principale");
+    img.src = u; img.alt = ""; img.style.cssText = "width:56px;height:56px;object-fit:cover;border-radius:10px";
+    row.append(img, d);
+    if (i) { var m = YKA.el("button", "yka-small", "★"); m.type = "button"; m.setAttribute("aria-label", "Mettre en principale"); m.onclick = function () { photos.splice(i, 1); photos.unshift(u); dirty = true; drawPhotos(); }; row.appendChild(m); }
+    var x = YKA.el("button", "yka-small", "✕"); x.type = "button"; x.setAttribute("aria-label", "Retirer la photo");
+    x.onclick = function () { photos.splice(i, 1); dirty = true; drawPhotos(); }; row.appendChild(x);
+    box.appendChild(row);
+  });
+}
+function show(p) {
+  cur = p; dirty = false; $("form").style.display = p ? "" : "none"; if (!p) return;
+  $("title").value = p.title || ""; fillCats(p.category, p.sub_category);
+  $("price").value = p.price_usd || ""; $("old").value = p.old_price_usd || ""; $("whole").value = p.wholesale_unit_usd || "";
+  $("min").value = p.wholesale_min_qty || ""; $("nego").value = p.whatsapp_trigger_qty || "";
+  $("tracked").checked = !!p.stock_tracked; $("stock").value = p.stock_qty || 0;
+  $("sizes").value = (p.sizes || []).join(", ");
+  $("colors").value = (p.colors || []).map(function (c) { return c.name + ":" + c.hex; }).join(", ");
+  $("desc").value = p.description || "";
+  photos = (p.gallery && p.gallery.length ? p.gallery : [p.image_url]).filter(Boolean).slice(); $("files").value = ""; drawPhotos();
+}
+function key(p) { return String(p.sku || p.id); }
+$("form").oninput = function () { dirty = true; };
+YKA.watchProducts(function (l) {
+  list = l;
+  var keep = cur ? key(cur) : wanted;
+  $("prod").textContent = "";
+  l.forEach(function (p) { var o = YKA.el("option", null, p.title); o.value = key(p); $("prod").appendChild(o); });
+  var found = l.find(function (p) { return key(p) === keep; }) || l[0];
+  if (found) $("prod").value = key(found);
+  // ne pas écraser une saisie en cours
+  if (!dirty || !found || !cur || key(found) !== key(cur)) show(found);
+  if (!l.length) say("Aucun produit en ligne.");
+}, fail);
+$("prod").onchange = function () { say(""); show(list.find(function (p) { return key(p) === $("prod").value; })); };
+$("form").style.display = "none";
+function num(id) { return Number($(id).value) || 0; }
+$("form").onsubmit = function (e) {
+  e.preventDefault();
+  var p = cur, title = $("title").value.trim(), files = $("files").files;
+  if (!title || !(num("price") > 0)) return say("Le nom et le prix sont obligatoires.");
+  if (!photos.length && !files.length) return say("Gardez au moins une photo.");
+  if (list.some(function (x) { return x !== p && x.title.toLowerCase() === title.toLowerCase(); })) return say("Un autre produit porte déjà ce nom.");
+  $("save").disabled = true; say(files.length ? "Envoi des photos…" : "Enregistrement…");
+  YKA.uploadImages(files).then(function (urls) {
+    var all = photos.concat(urls), price = num("price"), old = num("old");
+    var body = {
+      title: title, category: $("cat").value, sub_category: $("subcat").value,
+      price_usd: price, old_price_usd: old || price, discount_percent: old > price ? Math.round((old - price) / old * 100) : 0,
+      wholesale_min_qty: num("min") || 6, wholesale_unit_usd: num("whole") || Number((price * 0.8).toFixed(2)),
+      whatsapp_trigger_qty: num("nego") || null, stock_qty: num("stock"), stock_tracked: $("tracked").checked,
+      sizes: $("sizes").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean),
+      colors: $("colors").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean).map(function (c) {
+        var m = c.match(/^(.*?)[:\s]+(#[0-9a-fA-F]{3,8})$/); return m ? { name: m[1].trim(), hex: m[2] } : { name: c, hex: "#94a3b8" };
+      }),
+      description: $("desc").value.trim(), image_url: all[0], gallery: all
+    };
+    if (p.wholesale_tiers && p.wholesale_tiers.length && (body.wholesale_min_qty !== p.wholesale_min_qty || body.wholesale_unit_usd !== Number(p.wholesale_unit_usd))) body.wholesale_tiers = [];
+    var q = p.sku ? "sku=eq." + encodeURIComponent(p.sku) : "id=eq." + encodeURIComponent(p.id);
+    var before = p.title;
+    return YKA.api("products?" + q, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(body) }).then(function (rows) {
+      if (!rows || !rows.length) throw new Error("Refusé par le serveur : reconnectez-vous.");
+      Object.assign(p, rows[0].title ? rows[0] : body);
+      show(p); say("Modifications enregistrées.");
+      if (before === title) return;
+      // le nom sert aux badges et aux offres : on les suit
+      $("prod").selectedOptions[0].textContent = title;
+      return Promise.all([
+        YKA.api("yk_flags?product=eq." + encodeURIComponent(before), { method: "PATCH", body: JSON.stringify({ product: title }) }),
+        YKA.api("yk_offers?target=eq." + encodeURIComponent(before), { method: "PATCH", body: JSON.stringify({ target: title }) })
+      ]);
+    });
+  }).catch(fail).then(function () { $("save").disabled = false; });
+};
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>

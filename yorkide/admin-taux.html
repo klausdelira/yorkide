@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Taux du dollar — Admin Yorkide</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="admin.webmanifest">
+<link rel="stylesheet" href="admin-yorkide.css">
+</head>
+<body class="yka-page">
+<main class="yka-main">
+<nav class="yk-sub" aria-label="Sous-menu"><a href="admin.html#tab-orders">Commandes</a><a href="admin-paniers.html">Suivi des paniers</a><a href="admin-zones.html">Zones de livraison</a><a href="admin-taux.html" class="on" aria-current="page">Taux du dollar</a></nav>
+<div class="yka-card"><h2>Taux de change</h2>
+<label for="rate">1 $ US = … HTG</label><input id="rate" type="number" min="1" step="0.01">
+<button type="button" class="yka-btn" id="go">Enregistrer le taux</button></div>
+<p class="yka-state" id="state"></p>
+</main>
+<script src="yorkide-config.js"></script>
+<script src="admin-common.js"></script>
+<script>
+(function () {
+"use strict";
+if (!YKA.token()) return;
+var $ = function (i) { return document.getElementById(i); };
+function say(t) { $("state").textContent = t; }
+function fail(e) { say(e.message); }
+$("rate").value = window.YORKIDE_RATE;
+$("go").onclick = function () {
+  var v = Number($("rate").value);
+  if (!(v > 0)) return say("Taux invalide.");
+  YKA.api("yk_settings?on_conflict=key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ key: "htg_per_usd", value: v }) })
+    .then(function () { localStorage.setItem("ykRate", v); say("Taux enregistré."); }).catch(fail);
+};
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>

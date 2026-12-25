@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Négociations — Admin Yorkide</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="admin.webmanifest">
+<link rel="stylesheet" href="admin-yorkide.css">
+</head>
+<body class="yka-page" data-channel="nego" data-admin="1">
+<main class="yka-main">
+<nav class="yk-sub" aria-label="Sous-menu"><a href="admin-alerts.html">Alertes clients</a><a href="admin-support.html">Messages & support</a><a href="admin-nego.html" class="on" aria-current="page">Négociations</a><a href="admin.html#tab-members">Membres et points</a><a href="admin-clients.html">Fiches clients</a></nav>
+<div class="yka-card"><h2>Conversations</h2><div id="threads"></div></div>
+<p class="yka-state" id="state">Chargement…</p><div id="list"></div><div id="notifs"></div>
+<div class="yka-card"><h2>Accès à la négociation</h2><div id="access"></div></div>
+</main>
+<footer><textarea id="text" rows="2" maxlength="2000" placeholder="Votre réponse"></textarea><button type="button" id="send">Envoyer</button></footer>
+<script src="yorkide-config.js"></script>
+<script src="admin-common.js"></script>
+<script src="chat.js"></script>
+<script>
+(function () {
+"use strict";
+if (!YKA.token()) return;
+var $ = function (i) { return document.getElementById(i); };
+function say(t) { $("state").textContent = t; }
+function fail(e) { say(e.message); }
+function rpc(n, b) { return YKA.api("rpc/" + n, { method: "POST", body: JSON.stringify(b || {}) }); }
+function load() {
+  rpc("yk_nego_list").then(function (l) {
+    $("access").textContent = l.length ? "" : "Aucun client.";
+    l.forEach(function (m) {
+      var row = YKA.el("div", "yka-row"), d = YKA.el("div", null, m.name || "Client"), b = YKA.el("button", "yka-small", m.open ? "Désactiver" : "Activer");
+      d.appendChild(YKA.el("small", null, (m.phone || "") + (m.open ? " · activé" : " · verrouillé")));
+      b.type = "button"; b.onclick = function () { rpc("yk_nego_set", { uid: m.uid, val: !m.open }).then(load).catch(fail); };
+      row.append(d, b); $("access").appendChild(row);
+    });
+  }).catch(fail);
+}
+load();
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>
