@@ -382,7 +382,7 @@
       if (usePts && poolPts > 0 && articlesTotal > 0) {
         usablePts = Math.min(poolPts, Math.max(1, Math.floor((poolPts * pct) / 100)));
         const maxEvt = Math.min(evRes.amount, Math.max(0, elig - state.couponDiscountHtg));
-        ptsDiscount = Math.floor(Math.min(Math.max(0, elig - state.couponDiscountHtg - maxEvt), usablePts * HTG_PER_POINT));
+        ptsDiscount = Math.floor(Math.min(Math.max(0, elig - state.couponDiscountHtg - maxEvt), Math.floor(Math.max(0, elig - state.couponDiscountHtg) * 0.035 / HTG_PER_POINT) * HTG_PER_POINT, usablePts * HTG_PER_POINT));
         usablePts = Math.round(ptsDiscount / HTG_PER_POINT);
       }
 
