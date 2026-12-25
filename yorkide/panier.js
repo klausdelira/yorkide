@@ -682,7 +682,7 @@
       const local = Number(it.priceHtg) || Math.round((Number(it.priceUsd) || 0) * HTG_PER_USD);
       if (local !== Number(l.unitHtg)) {
         const ci = cart.findIndex((c) => c.id === it.id);
-        if (ci >= 0) { cart[ci].priceHtg = Number(l.unitHtg); healed = true; }
+        if (ci >= 0) { cart[ci].priceHtg = Number(l.unitHtg); delete cart[ci].tiers; healed = true; /* sinon boucle : le prix local revient */ }
       }
     });
     if (healed) {
@@ -768,7 +768,7 @@
     if (usePts && totalPoolPts > 0 && subtotal > 0) {
       usablePoints = Math.max(1, Math.floor((totalPoolPts * pct) / 100));
       usablePoints = Math.min(totalPoolPts, usablePoints);
-      pointsDiscount = Math.floor(Math.min(Math.max(0, elig - couponDiscount - eventDiscount), usablePoints * HTG_PER_POINT));
+      pointsDiscount = Math.floor(Math.min(Math.max(0, elig - couponDiscount - eventDiscount), Math.floor(Math.max(0, elig - couponDiscount) * 0.035 / HTG_PER_POINT) * HTG_PER_POINT, usablePoints * HTG_PER_POINT));
       usablePoints = Math.round(pointsDiscount / HTG_PER_POINT);
     }
 
