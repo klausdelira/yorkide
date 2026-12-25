@@ -31,3 +31,4 @@ fieldset{margin:24px 0 0;border:1.5px dashed #D4AF37;border-radius:16px;backgrou
 @media (prefers-reduced-motion:reduce){#portal{display:none}}
 #portal:not(.go),#portal:not(.go) *{animation-play-state:paused!important}#portal{cursor:pointer}
 #add{width:100%;min-height:46px;margin-top:10px;border:1.5px solid #4A1E24;border-radius:23px;background:transparent;color:#4A1E24;font:700 14px "Nunito Sans",sans-serif}
+.step{display:flex;align-items:center;gap:10px}.step button{width:40px;height:40px;border-radius:50%;border:1px solid #D4AF37;background:#FFF9F0;color:#4A1E24;font-size:20px}.step b{min-width:16px;text-align:center}
