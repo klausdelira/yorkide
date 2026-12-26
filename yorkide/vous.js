@@ -433,3 +433,30 @@ document.addEventListener("DOMContentLoaded", () => {
     window.YorkideAuth.refreshProfile(true).then(() => { renderAuthZone(); renderLoyaltyPoints(true); });
   }
 });
+
+// ===== Mes favoris =====
+(function () {
+  const main = document.querySelector(".vous-main");
+  if (!main || typeof YORKIDE_PRODUCTS === "undefined") return;
+  let ids = [];
+  try { ids = JSON.parse(localStorage.getItem("ykFavoris")) || []; } catch (e) {}
+  const box = document.createElement("section");
+  box.className = "panel-card";
+  const h = document.createElement("h3");
+  h.textContent = "♥ Mes favoris";
+  box.append(h);
+  const list = ids.map((id) => YORKIDE_PRODUCTS.find((p) => String(p.id) === String(id))).filter(Boolean);
+  if (!list.length) box.append("Aucun favori pour le moment.");
+  list.forEach((p) => {
+    const a = document.createElement("a");
+    a.href = "produit.html?id=" + encodeURIComponent(p.id);
+    a.style.cssText = "display:flex;gap:10px;align-items:center;padding:8px 0;color:inherit;text-decoration:none";
+    const img = document.createElement("img");
+    img.src = p.img; img.alt = ""; img.style.cssText = "width:52px;height:52px;object-fit:cover;border-radius:10px";
+    const t = document.createElement("span");
+    t.textContent = p.title;
+    a.append(img, t);
+    box.append(a);
+  });
+  main.insertBefore(box, main.querySelector(".feed-section"));
+})();
