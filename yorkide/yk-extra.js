@@ -60,8 +60,8 @@
         offers.forEach(function (o) { if (keys.indexOf(low(o.target)) >= 0) pct = Math.max(pct, o.pct); });
         var out = [];
         if (f && f.is_new) out.push(["new", "Nouveau"]);
+        if (f && f.pct) pct = Math.max(pct, f.pct);   // même règle que le serveur : le plus fort
         if (pct) out.push(["offer", "Offre spéciale -" + pct + "%"]);
-        if (f && f.pct) out.push(["coupon", "Coupon -" + f.pct + "%"]);
         return out;
       }
       function mark() {
