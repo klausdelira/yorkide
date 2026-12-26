@@ -4,6 +4,7 @@
   "use strict";
   if (window.__ykStudio || /\/admin/.test(location.pathname)) return;
   window.__ykStudio = true;
+  var deco = document.createElement("script"); deco.src = "yk-event-svgs.js"; document.head.appendChild(deco);
   var L = window.localStorage, sb = window.YORKIDE_SUPABASE || {};
   var preview = /[?&]ykapercu=1/.test(location.search);
   var originals = []; // textes remplacés
