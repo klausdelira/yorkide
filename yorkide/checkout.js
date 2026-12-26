@@ -30,7 +30,6 @@
     }
   };
 
-  let reservedDirectPoints = 0;
   let orderCompleted = false;
 
   function showToast(msg) {
@@ -42,6 +41,10 @@
     window.__ycToastTimer = setTimeout(() => el.classList.remove("show"), 2200);
   }
 
+  function pointsDisponibles() {
+    return Math.max(0, readPointsPool() - (window.YKRegles ? window.YKRegles.pointsReserves() : 0));
+  }
+
   function readPointsPool() {
     const keys = ["yorkide_loyalty_points", "yorkide_user_points", "yorkidePoints"];
     for (const k of keys) {
@@ -51,16 +54,6 @@
       }
     }
     return 0;
-  }
-
-  function writePointsPool(nextPts) {
-    const clean = Math.max(0, Math.floor(Number(nextPts) || 0));
-    localStorage.setItem("yorkide_loyalty_points", String(clean));
-    localStorage.setItem("yorkide_user_points", String(clean));
-    localStorage.setItem("yorkidePoints", String(clean));
-    window.dispatchEvent(new CustomEvent("yorkide:pointsUpdated", { detail: { points: clean } }));
-    window.dispatchEvent(new CustomEvent("yorkide:points-updated", { detail: { points: clean } }));
-    return clean;
   }
 
   // Chaje adrès livrezon ki soti nan enskripsyon ak paramèt itilizatè a
@@ -234,35 +227,30 @@
     const code = (localStorage.getItem("yorkideDirectCoupon") || "").trim().toUpperCase();
     const hintEl = document.getElementById("ycModalCouponHint");
     if (!code) {
-      if (hintEl) hintEl.textContent = "Limite de 1 coupon par achat. Le coupon ne s'applique pas aux frais de livraison.";
+      if (hintEl) hintEl.textContent = "1 coupon par achat, sur le montant du panier (minimum requis). Il ne s'applique pas à la livraison.";
       return { code: null, discountHtg: 0 };
     }
 
-    let discount = 0;
+    let coupon = null;
     let sbPending = false;
     if (window.YorkideSync && window.YorkideSync.enabled) {
       // Avec Supabase : seul un coupon validé par le SERVEUR compte (voir fetchCheckoutQuote)
       let sc = null;
       try { sc = JSON.parse(localStorage.getItem("yorkideServerCoupon") || "null"); } catch (_) {}
-      if (!sc || String(sc.code).toUpperCase() !== code) {
-        sbPending = true;
-      } else if (subtotal >= (Number(sc.minSubtotalHtg) || 0)) {
-        const val = Number(sc.discount_value) || 0;
-        if (sc.discount_type === "percent") discount = Math.round((subtotal * val) / 100);
-        else if (sc.discount_type === "fixed_htg") discount = val;
-        else if (sc.discount_type === "fixed_usd") discount = Math.round(val * HTG_PER_USD);
-      }
+      if (!sc || String(sc.code).toUpperCase() !== code) sbPending = true;
+      else coupon = sc;
     } else if (code === "YORKIDE300") {
-      discount = subtotal >= 3000 ? 300 : 0;
+      coupon = { discountHtg: 300 };
     } else if (code === "YORKIDE10" || code === "YORK10") {
-      discount = Math.round(subtotal * 0.1);
+      coupon = { discount_type: "percent", discount_value: 10 };
     }
+    const discount = window.YKRegles.couponRemise(subtotal, coupon);
 
     if (hintEl) {
       hintEl.textContent =
         discount > 0
           ? `Coupon ${code} appliqué : -${discount.toLocaleString("fr-FR")} HTG.`
-          : (sbPending ? `Vérification du coupon ${code}…` : `Coupon ${code} : montant minimum non atteint ou code invalide.`);
+          : (sbPending ? `Vérification du coupon ${code}…` : `Coupon ${code} : code invalide ou panier inférieur à ${window.YKRegles.couponMinimum(coupon).toLocaleString("fr-FR")} HTG de produits.`);
     }
     return { code, discountHtg: Math.min(subtotal, discount) };
   }
@@ -339,7 +327,7 @@
     const evRes = YE ? YE.discountFor(elig) : { event: null, amount: 0 };
     const pointsBlockedNow = Boolean(YE && YE.pointsUseBlocked());
 
-    // Si achat direct depuis page produit -> calcul coupon + points (3-5% avec coupon, 10-15% sans coupon)
+    // Achat direct : points plafonnés à 3-5% (avec coupon) ou 10-15% (sans coupon) du prix des produits
     if (state.source === "buy_now") {
       const cRes = evaluateDirectCoupon(elig);
       state.couponCode = cRes.discountHtg > 0 ? cRes.code : null;
@@ -357,20 +345,20 @@
           range.max = 5;
           if (Number(range.value) < 3) range.value = 3;
           if (Number(range.value) > 5) range.value = 5;
-          if (ruleEl) ruleEl.textContent = "Avec coupon : limite de 3% à 5% de vos points.";
+          if (ruleEl) ruleEl.textContent = "Avec coupon : les points couvrent au maximum 3 % à 5 % du prix des produits.";
         } else {
           range.min = 10;
           range.max = 15;
           if (Number(range.value) < 10) range.value = 10;
           if (Number(range.value) > 15) range.value = 15;
-          if (ruleEl) ruleEl.textContent = "Sans coupon : limite de 10% à 15% de vos points.";
+          if (ruleEl) ruleEl.textContent = "Sans coupon : les points couvrent au maximum 10 % à 15 % du prix des produits.";
         }
       }
 
       const pct = Number(range?.value || (hasCoupon ? 3 : 10));
       if (pctTag) pctTag.textContent = `${pct}%`;
 
-      const poolPts = readPointsPool() + reservedDirectPoints;
+      const poolPts = pointsDisponibles();
       if (useCheck) {
         if (pointsBlockedNow) useCheck.checked = false;
         useCheck.disabled = pointsBlockedNow;
@@ -379,23 +367,19 @@
       let usablePts = 0;
       let ptsDiscount = 0;
 
-      if (usePts && poolPts > 0 && articlesTotal > 0) {
-        usablePts = Math.min(poolPts, Math.max(1, Math.floor((poolPts * pct) / 100)));
+      if (usePts && poolPts > 0 && elig > 0) {
         const maxEvt = Math.min(evRes.amount, Math.max(0, elig - state.couponDiscountHtg));
-        ptsDiscount = Math.floor(Math.min(Math.max(0, elig - state.couponDiscountHtg - maxEvt), Math.floor(Math.max(0, elig - state.couponDiscountHtg) * 0.035 / HTG_PER_POINT) * HTG_PER_POINT, usablePts * HTG_PER_POINT));
-        usablePts = Math.round(ptsDiscount / HTG_PER_POINT);
+        const r = window.YKRegles.pointsRemise(elig, pct, poolPts, Math.max(0, elig - state.couponDiscountHtg - maxEvt));
+        usablePts = r.points;
+        ptsDiscount = r.htg;
       }
-
-      if (usablePts !== reservedDirectPoints) {
-        writePointsPool(Math.max(0, poolPts - usablePts));
-        reservedDirectPoints = usablePts;
-      }
+      // Aucun débit ici : les points sont débités seulement quand la commande est validée.
 
       state.pointsUsed = usablePts;
       state.pointsDiscountHtg = ptsDiscount;
 
       const poolLabel = document.getElementById("ycModalPtsPool");
-      if (poolLabel) poolLabel.textContent = `${readPointsPool()} pts`;
+      if (poolLabel) poolLabel.textContent = `${pointsDisponibles()} pts`;
 
       const promoSub = document.getElementById("ycPromoRowSub");
       if (promoSub) {
@@ -572,14 +556,6 @@
     showToast("Adresse mise à jour");
   };
 
-  window.addEventListener("beforeunload", () => {
-    if (!orderCompleted && reservedDirectPoints > 0) {
-      const restored = readPointsPool() + reservedDirectPoints;
-      reservedDirectPoints = 0;
-      writePointsPool(restored);
-    }
-  });
-
   // ---------- Mode de paiement (MonCash / Natcash / WhatsApp ; Carte bientôt) ----------
   const PAY_NUMBERS = Object.assign({ moncash: "", natcash: "" }, window.YORKIDE_PAY || {});
   let payMethod = localStorage.getItem("yorkidePaymentMethod");
@@ -620,9 +596,7 @@
     if (window.YorkideSync && !window.YorkideSync.requireAccount()) return;
     const digital = payMethod !== "WhatsApp";
     const txId = "";
-    const prevReserved = reservedDirectPoints;
     orderCompleted = true;
-    reservedDirectPoints = 0;
 
     const orderRef = (window.__ykPay && window.__ykPay.ref) || newRef();
     const nowIso = new Date().toISOString();
@@ -655,6 +629,7 @@
       eventName: state.eventName || null,
       noCashback: Boolean(state.noCashback),
       cashbackEligible: true,
+      debitOnValidation: true,
       totalHtg: state.grandTotalHtg,
       items: state.items,
       createdAt: nowIso,
@@ -666,7 +641,6 @@
       const sent = await window.YorkideSync.pushOrder(orderRecord);
       if (!sent || !sent.ok) {
         orderCompleted = false;
-        reservedDirectPoints = prevReserved;
         showToast((sent && sent.error) || "Commande non enregistrée. Réessayez.");
         return;
       }
