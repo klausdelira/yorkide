@@ -140,7 +140,7 @@
   var draft = read("ykStudioDraft"), current = "";
   function normalize(d) {
     d = d || {};
-    return { info: d.info || {}, themes: d.themes && d.themes.length ? d.themes : JSON.parse(JSON.stringify(DEFAULTS)), forced: d.forced || "", replace: d.replace || [] };
+    return { info: d.info || {}, themes: d.themes && d.themes.length ? d.themes : JSON.parse(JSON.stringify(DEFAULTS)), forced: d.forced || "", replace: d.replace || [], look: d.look || {} };
   }
   window.ykStudioApi = { get: function () { return draft; }, save: function () { persist(); } };
   function persist() { L.setItem("ykStudioDraft", JSON.stringify(draft)); }
