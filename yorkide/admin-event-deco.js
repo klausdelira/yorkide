@@ -23,9 +23,14 @@ function draw(){
  YKDECO.ids.concat(Object.keys(L.custom)).forEach(function(id){
   var it=L.deco.filter(function(x){return x.id===id})[0];
   if(!it){it={id:id,on:false,slot:/bonet|kouwon|chapo|linet|moustach/.test(id)?"logo-top":/konfeti|flokon/.test(id)?"bg-float":"header-top",top:0,left:10,width:32,rotate:0,opacity:100,z:60,anim:"none",speed:3,page:"all"};}
-  var d=el("details",box);el("summary",d,(it.on?"✅ ":"")+id);
+  var d=el("details",box);var sum=el("summary",d);sum.style.cssText="padding:8px 0;cursor:pointer";
+  var img=el("img",sum);img.alt="";img.style.cssText="width:44px;height:44px;vertical-align:middle;margin:0 10px;background:#ddd;border-radius:8px;padding:4px";
+  var code=L.custom[id]||'<svg viewBox="0 0 48 48">'+YKDECO.shapes[id.replace("yk-svg-","")].replace("{year}",String(L.year||2027).replace(/\D/g,""))+'</svg>';
+  if(code.indexOf("xmlns=")<0)code=code.replace("<svg",'<svg xmlns="http://www.w3.org/2000/svg"');
+  img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(code);
+  var mark=el("span",sum,(it.on?"✅ ":"")+id.replace("yk-svg-",""));
   function set(k){return function(v){it[k]=v;if(L.deco.indexOf(it)<0)L.deco.push(it)}}
-  field(d,"Activer","checkbox",it.on,set("on"));
+  field(d,"Activer","checkbox",it.on,function(v){set("on")(v);mark.textContent=(v?"✅ ":"")+id.replace("yk-svg-","")});
   field(d,"Emplacement","text",it.slot,set("slot"),["logo-top","header-top","header-side","hero-corner","card-corner","cart-accent","bg-float"]);
   field(d,"Page","text",it.page,set("page"),["all","index","panier","checkout","coffret-cadeau"]);
   field(d,"Animation","text",it.anim,set("anim"),["none","blink","float","snow","pulse"]);
