@@ -283,8 +283,7 @@
 
   function syncPointsRangeBounds(hasCoupon) {
     const range = document.getElementById("pointsPercentRange");
-    const ruleText = document.getElementById("pointsRuleText");
-    if (!range || !ruleText) return;
+    if (!range) return;
 
     if (hasCoupon) {
       range.min = 3;
@@ -292,14 +291,12 @@
       const val = Number(range.value);
       if (val < 3) range.value = 3;
       if (val > 5) range.value = 5;
-      ruleText.textContent = "Avec coupon : les points couvrent au maximum 3 % à 5 % du prix des produits.";
     } else {
       range.min = 10;
       range.max = 15;
       const val = Number(range.value);
       if (val < 10) range.value = 10;
       if (val > 15) range.value = 15;
-      ruleText.textContent = "Sans coupon : les points couvrent au maximum 10 % à 15 % du prix des produits.";
     }
 
     const lbl = document.getElementById("pointsPercentLabel");
@@ -725,12 +722,11 @@
 
     const fb = document.getElementById("couponFeedback");
     if (!couponObj) {
-      fb.textContent = `Coupons : 5 % à 15 % à partir de ${window.YKRegles.config.couponPanierMinHtg.toLocaleString("fr-FR")} HTG de produits.`;
+      fb.textContent = "";
     } else if (hasCoupon) {
       fb.textContent = `Coupon ${couponObj.code} actif : -${couponDiscount.toLocaleString("fr-FR")} HTG.`;
     } else {
-      const minReq = window.YKRegles.couponMinimum(couponObj);
-      fb.textContent = `Coupon ${couponObj.code} : achat minimum de ${minReq.toLocaleString("fr-FR")} HTG requis.`;
+      fb.textContent = `Coupon ${couponObj.code} : montant minimum non atteint.`;
     }
 
     syncPointsRangeBounds(hasCoupon);
@@ -789,7 +785,7 @@
 
     document.getElementById("sumSubtotal").textContent = `${subtotal.toLocaleString("fr-FR")} HTG`;
     document.getElementById("sumCouponDiscount").textContent = `-${couponDiscount.toLocaleString("fr-FR")} HTG`;
-    document.getElementById("sumPointsUsed").textContent = `${usablePoints} pts (max ${pct}% des produits)`;
+    document.getElementById("sumPointsUsed").textContent = `${usablePoints} pts`;
     document.getElementById("sumPointsDiscount").textContent = `-${pointsDiscount.toLocaleString("fr-FR")} HTG`;
     document.getElementById("sumDeliveryZone").textContent = deliveryZone;
     document.getElementById("sumDeliveryFee").textContent = `${deliveryFee.toLocaleString("fr-FR")} HTG`;
@@ -803,13 +799,16 @@
       let row = document.getElementById("sumEventRow");
       if (!row) {
         row = src.cloneNode(true);
+        row.style.display = "";
         row.id = "sumEventRow";
         row.querySelector("strong").id = "sumEventDiscount";
         src.parentNode.insertBefore(row, src);
       }
       row.style.display = eventDiscount > 0 ? "" : "none";
       const lbl = row.querySelector("span");
-      if (lbl && evRes.event) lbl.textContent = `${evRes.event.name} (-${evRes.event.discountPercent}%)`;
+      if (lbl) lbl.textContent = evRes.event ? `${evRes.event.name} (-${evRes.event.discountPercent}%)` : "Offre spéciale";
+      // la ligne « coupon » ne s'affiche que si un coupon réduit vraiment le total
+      src.style.display = couponDiscount > 0 ? "" : "none";
       document.getElementById("sumEventDiscount").textContent = `-${eventDiscount.toLocaleString("fr-FR")} HTG`;
     })();
 
