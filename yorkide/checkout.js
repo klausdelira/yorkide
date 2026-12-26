@@ -437,7 +437,7 @@
     if (eRow) {
       eRow.style.display = eventDiscount > 0 ? "flex" : "none";
       const first = eRow.querySelector("span");
-      if (first) first.textContent = `${state.eventName || "Évènement"} (-${evRes.event ? evRes.event.discountPercent : 0}%) :`;
+      if (first) first.textContent = evRes.event ? `${state.eventName || "Évènement"} (-${evRes.event.discountPercent}%) :` : "Offre spéciale :";
       const val = eRow.querySelector("strong");
       if (val) val.textContent = `-${eventDiscount.toLocaleString("fr-FR")} HTG`;
     }
