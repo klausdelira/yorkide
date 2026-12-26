@@ -637,7 +637,7 @@
     };
 
     // Avec Supabase, le SERVEUR enregistre la commande et vérifie / retire les points AVANT d'ouvrir WhatsApp
-    if (!digital && window.YorkideAuth && window.YorkideAuth.enabled && window.YorkideSync && window.YorkideSync.pushOrder) {
+    if (window.YorkideAuth && window.YorkideAuth.enabled && window.YorkideSync && window.YorkideSync.pushOrder) {
       const sent = await window.YorkideSync.pushOrder(orderRecord);
       if (!sent || !sent.ok) {
         orderCompleted = false;
@@ -703,10 +703,21 @@
       .join("\n");
 
     const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+    // Commande terminée : le checkout ne doit plus pouvoir réapparaître
+    const goHome = () => location.replace("index.html");
+    if (digital) {
+      showToast("Commande reçue, en attente de validation");
+      history.replaceState(null, "", "index.html");
+      setTimeout(goHome, 1800);
+      return;
+    }
     showToast("Commande enregistrée");
-
     setTimeout(() => {
-      window.location.href = digital ? "vous.html" : waUrl;
+      // Au retour de WhatsApp (ou avec le bouton Retour) : page d'accueil
+      window.addEventListener("pageshow", goHome);
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") goHome(); });
+      history.replaceState(null, "", "index.html");
+      window.location.href = waUrl;
     }, 350);
   }
 
