@@ -555,3 +555,63 @@
   renderVideo();
   renderPage();
 })();
+
+// ===== Favoris (gardés sur ce téléphone) =====
+(function () {
+  const title = document.getElementById("prodTitle");
+  if (!title || typeof YORKIDE_PRODUCTS === "undefined") return;
+  const asked = new URLSearchParams(location.search).get("id");
+  const prod = YORKIDE_PRODUCTS.find((p) => String(p.id) === String(asked)) || YORKIDE_PRODUCTS[0];
+  if (!prod) return;
+  const id = String(prod.id);
+  const read = () => { try { const a = JSON.parse(localStorage.getItem("ykFavoris")); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.style.cssText = "margin:4px 12px;padding:8px 14px;border-radius:999px;border:1px solid #D4AF37;background:#fff;color:#DC2626;font-weight:700";
+  const paint = () => { const on = read().includes(id); btn.textContent = on ? "♥ Dans mes favoris" : "♡ Ajouter aux favoris"; btn.setAttribute("aria-pressed", on); };
+  btn.onclick = () => {
+    const a = read();
+    try { localStorage.setItem("ykFavoris", JSON.stringify(a.includes(id) ? a.filter((x) => x !== id) : [id, ...a])); } catch (e) {}
+    paint();
+  };
+  title.after(btn);
+  paint();
+})();
+
+// ===== Achetez aussi + Vus récemment =====
+(function () {
+  const anchor = document.getElementById("sec-recommande");
+  if (!anchor || typeof YORKIDE_PRODUCTS === "undefined") return;
+  const asked = new URLSearchParams(location.search).get("id");
+  const prod = YORKIDE_PRODUCTS.find((p) => String(p.id) === String(asked)) || YORKIDE_PRODUCTS[0];
+  if (!prod) return;
+  const inStock = (p) => !(p.stockTracked && Number(p.stock) <= 0);
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem("ykRecents")) || []; if (!Array.isArray(seen)) seen = []; } catch (e) {}
+  seen = seen.filter((x) => x !== String(prod.id));
+  function section(label, list) {
+    if (!list.length) return;
+    const box = document.createElement("section");
+    box.style.cssText = "padding:12px";
+    const h = document.createElement("h3");
+    h.textContent = label;
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:10px;overflow-x:auto";
+    list.forEach((p) => {
+      const a = document.createElement("a");
+      a.href = "produit.html?id=" + encodeURIComponent(p.id);
+      a.style.cssText = "flex:0 0 120px;font-size:12px;color:inherit;text-decoration:none";
+      const img = document.createElement("img");
+      img.src = p.img; img.alt = ""; img.style.cssText = "width:120px;height:120px;object-fit:cover;border-radius:12px";
+      const t = document.createElement("div");
+      t.textContent = p.title;
+      a.append(img, t);
+      row.append(a);
+    });
+    box.append(h, row);
+    anchor.before(box);
+  }
+  section("Achetez aussi", YORKIDE_PRODUCTS.filter((p) => p.id !== prod.id && p.category === prod.category && p.subCategory !== prod.subCategory && inStock(p)).slice(0, 4));
+  section("Vus récemment", seen.map((id) => YORKIDE_PRODUCTS.find((p) => String(p.id) === id)).filter(Boolean).slice(0, 6));
+  try { localStorage.setItem("ykRecents", JSON.stringify([String(prod.id), ...seen].slice(0, 12))); } catch (e) {}
+})();
