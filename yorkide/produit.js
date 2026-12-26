@@ -237,7 +237,13 @@
       )
       .join("");
 
-    const others = catalog.filter((p) => String(p.id) !== String(activeProd.id));
+    // Pwodui similè : menm sou-kategori anvan, apre menm kategori ; an stock sèlman ; 6 maksimòm
+    const near = (p) => (activeProd.subCategory && p.subCategory === activeProd.subCategory) ? 2 : (p.category === activeProd.category ? 1 : 0);
+    const others = catalog
+      .filter((p) => String(p.id) !== String(activeProd.id) && near(p) > 0 && !(p.stockTracked && Number(p.stock) <= 0))
+      .sort((x, y) => near(y) - near(x))
+      .slice(0, 6);
+    document.getElementById("sec-recommande").hidden = !others.length;
     document.getElementById("recommendedGrid").innerHTML = others
       .map(
         (item) => `
