@@ -1,7 +1,7 @@
 // =========================================================
 // YORKIDE — panier.js
 // - Li & retire pwen dirèkteman nan kont "Vous" la an tan reyèl
-// - Règ pwen : 3-5% lè gen koupon / 10-15% lè pa gen koupon
+// - Règ pwen : 3-5% lè gen koupon / 10-15% lè pa gen koupon (sou subtotal_produits, pa sou balans)
 // - Sipòte koupon ki soti nan Tiraj / Vous (ex: YORKIDE10 -10%)
 // - Peze "Valider la commande" -> voye dirèkteman nan checkout.html
 // =========================================================
@@ -19,14 +19,13 @@
   let chosenNumber = null;
 
   // Sesyon pwen ki retire nan kont Vous la pandan kliyan an sou panye a
-  let reservedPointsInSession = 0;
 
   const DEFAULT_COUPONS = [
     {
       code: "YORKIDE300",
       minSubtotalHtg: 3000,
       discountHtg: 300,
-      label: "300 HTG de réduction dès 3 000 HTG d'achat"
+      label: "300 HTG de réduction (panier minimum requis)"
     },
     {
       code: "YORKIDE10",
@@ -131,7 +130,7 @@
 
   // Balans total disponib (sa ki rete nan Vous + sa ki deja rezève nan panye a)
   function getTotalAvailableVousPoints() {
-    return readStoredVousPoints() + reservedPointsInSession;
+    return Math.max(0, readStoredVousPoints() - (window.YKRegles ? window.YKRegles.pointsReserves() : 0));
   }
 
   // Pataje panye a
@@ -200,24 +199,9 @@
     return found || null;
   }
 
+  // Règ koupon yo nan yorkide-events.js (5-15 %, panye minimòm, plafon)
   function computeCouponDiscount(subtotalHtg, couponObj) {
-    if (!couponObj || subtotalHtg <= 0) return 0;
-    const minReq = Number(couponObj.minSubtotalHtg ?? couponObj.min_subtotal_htg ?? 0) || 0;
-    if (subtotalHtg < minReq) return 0;
-
-    if (couponObj.discountHtg !== undefined) {
-      return Math.min(subtotalHtg, Number(couponObj.discountHtg) || 0);
-    }
-    if (couponObj.discount_type === "percent") {
-      return Math.min(subtotalHtg, Math.round((subtotalHtg * (Number(couponObj.discount_value) || 0)) / 100));
-    }
-    if (couponObj.discount_type === "fixed_htg") {
-      return Math.min(subtotalHtg, Number(couponObj.discount_value) || 0);
-    }
-    if (couponObj.discount_type === "fixed_usd") {
-      return Math.min(subtotalHtg, Math.round((Number(couponObj.discount_value) || 0) * HTG_PER_USD));
-    }
-    return 0;
+    return window.YKRegles.couponRemise(subtotalHtg, couponObj);
   }
 
   window.filterCartByCategory = function (catName) {
@@ -308,14 +292,14 @@
       const val = Number(range.value);
       if (val < 3) range.value = 3;
       if (val > 5) range.value = 5;
-      ruleText.textContent = "Coupon actif : limite stricte de 3% à 5% de vos points.";
+      ruleText.textContent = "Avec coupon : les points couvrent au maximum 3 % à 5 % du prix des produits.";
     } else {
       range.min = 10;
       range.max = 15;
       const val = Number(range.value);
       if (val < 10) range.value = 10;
       if (val > 15) range.value = 15;
-      ruleText.textContent = "Sans coupon : vous pouvez utiliser de 10% à 15% de vos points.";
+      ruleText.textContent = "Sans coupon : les points couvrent au maximum 10 % à 15 % du prix des produits.";
     }
 
     const lbl = document.getElementById("pointsPercentLabel");
@@ -741,11 +725,11 @@
 
     const fb = document.getElementById("couponFeedback");
     if (!couponObj) {
-      fb.textContent = "Exemple : 300 HTG de réduction dès 3 000 HTG d'achat.";
+      fb.textContent = `Coupons : 5 % à 15 % à partir de ${window.YKRegles.config.couponPanierMinHtg.toLocaleString("fr-FR")} HTG de produits.`;
     } else if (hasCoupon) {
       fb.textContent = `Coupon ${couponObj.code} actif : -${couponDiscount.toLocaleString("fr-FR")} HTG.`;
     } else {
-      const minReq = Number(couponObj.minSubtotalHtg ?? couponObj.min_subtotal_htg ?? 3000);
+      const minReq = window.YKRegles.couponMinimum(couponObj);
       fb.textContent = `Coupon ${couponObj.code} : achat minimum de ${minReq.toLocaleString("fr-FR")} HTG requis.`;
     }
 
@@ -765,27 +749,19 @@
     let usablePoints = 0;
     let pointsDiscount = 0;
 
-    if (usePts && totalPoolPts > 0 && subtotal > 0) {
-      usablePoints = Math.max(1, Math.floor((totalPoolPts * pct) / 100));
-      usablePoints = Math.min(totalPoolPts, usablePoints);
-      pointsDiscount = Math.floor(Math.min(Math.max(0, elig - couponDiscount - eventDiscount), Math.floor(Math.max(0, elig - couponDiscount) * 0.035 / HTG_PER_POINT) * HTG_PER_POINT, usablePoints * HTG_PER_POINT));
-      usablePoints = Math.round(pointsDiscount / HTG_PER_POINT);
+    if (usePts && totalPoolPts > 0 && elig > 0) {
+      const r = window.YKRegles.pointsRemise(elig, pct, totalPoolPts, Math.max(0, elig - couponDiscount - eventDiscount));
+      usablePoints = r.points;
+      pointsDiscount = r.htg;
     }
+    // Aucun débit ici : les points sont débités seulement quand la commande est validée.
 
-    // Retire pwen yo dirèkteman nan kont "Vous" la lè kliyan an aktive "Appliquer les points",
-    // epi remèt yo si l dekoche l.
-    if (usablePoints !== reservedPointsInSession) {
-      const remainingInVous = Math.max(0, totalPoolPts - usablePoints);
-      writeStoredVousPoints(remainingInVous);
-      reservedPointsInSession = usablePoints;
-    }
-
-    const remainingVousNow = readStoredVousPoints();
+    const remainingVousNow = Math.max(0, totalPoolPts - usablePoints);
     const totalValueHtg = (totalPoolPts * HTG_PER_POINT).toLocaleString("fr-FR");
     const ptsBadge = document.getElementById("availablePointsBadge");
     if (ptsBadge) {
       ptsBadge.textContent = usePts
-        ? `${remainingVousNow} pts restants`
+        ? `${remainingVousNow} pts après validation`
         : `${totalPoolPts} pts`;
     }
 
@@ -813,7 +789,7 @@
 
     document.getElementById("sumSubtotal").textContent = `${subtotal.toLocaleString("fr-FR")} HTG`;
     document.getElementById("sumCouponDiscount").textContent = `-${couponDiscount.toLocaleString("fr-FR")} HTG`;
-    document.getElementById("sumPointsUsed").textContent = `${usablePoints} pts (${pct}%)`;
+    document.getElementById("sumPointsUsed").textContent = `${usablePoints} pts (max ${pct}% des produits)`;
     document.getElementById("sumPointsDiscount").textContent = `-${pointsDiscount.toLocaleString("fr-FR")} HTG`;
     document.getElementById("sumDeliveryZone").textContent = deliveryZone;
     document.getElementById("sumDeliveryFee").textContent = `${deliveryFee.toLocaleString("fr-FR")} HTG`;
@@ -857,15 +833,6 @@
     if (!sv) scheduleCartVerify(selectedItems, usablePoints, deliveryZone, localGrandTotal);
   };
 
-  // Si kliyan an kite paj la san l pa peze Valider la commande, remèt pwen rezève yo nan Vous
-  window.addEventListener("beforeunload", () => {
-    if (!window.__yorkideOrderConfirmed && reservedPointsInSession > 0) {
-      const restored = readStoredVousPoints() + reservedPointsInSession;
-      reservedPointsInSession = 0;
-      writeStoredVousPoints(restored);
-    }
-  });
-
   window.confirmOrder = function () {
     const s = window.__yorkideCartSummary;
     if (!s || !s.selectedItems || s.selectedItems.length === 0) {
@@ -881,10 +848,6 @@
       showToast("Vérification des prix en cours… réessayez dans un instant.");
       return;
     }
-
-    // Konfime dediksyon pwen an nèt (pa remèt li nan beforeunload)
-    window.__yorkideOrderConfirmed = true;
-    reservedPointsInSession = 0;
 
     const orderRef = "YK-" + Math.floor(100000 + Math.random() * 900000);
     const checkoutPayload = {
