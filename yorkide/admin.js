@@ -729,6 +729,7 @@
     const max_uses = Math.max(1, Number(document.getElementById("cpMaxUses").value) || 50);
 
     if (!code || discount_value <= 0) return;
+    if (discount_type === "percent" && (discount_value < 5 || discount_value > 15)) { showToast("Un coupon de panier doit être entre 5 % et 15 %"); return; }
 
     const saved = await supabaseRequest("coupons", "POST", { code, discount_type, discount_value, max_uses, is_active: true });
     if (!saved) { showToast("Coupon refusé par le serveur (code déjà utilisé ou session admin expirée)"); return; }
@@ -884,7 +885,8 @@
       method: r.payment_method || "—", name: r.customer_name || "Client", phone: r.customer_phone || "",
       zone: r.delivery_zone || "", address: r.customer_address || "", items: Array.isArray(r.items) ? r.items : [],
       expected: r.expected_total_htg ?? r.total_amount, fee: r.delivery_fee_htg, createdAt: r.created_at,
-      proofPath: r.payment_proof_path, proofHash: r.proof_hash
+      proofPath: r.payment_proof_path, proofHash: r.proof_hash,
+      pointsUsed: Number(r.points_used) || 0, couponCode: r.coupon_code || "", eventId: r.event_id || null
     };
   }
   function fromLocal(o) {
@@ -892,7 +894,8 @@
       code: o.ref || o.id, status: o.status || "En attente", paymentStatus: o.paymentStatus || "unpaid",
       method: o.payMethod || "—", name: o.customerName || o.client || "Client", phone: o.customerPhone || "",
       zone: o.zone || o.deliveryZone || "", address: o.customerAddress || "", items: Array.isArray(o.items) ? o.items : [],
-      expected: o.expectedTotalHtg ?? o.totalHtg, fee: o.deliveryFeeHtg, createdAt: o.createdAt, proofPath: null, proofHash: null, local: true
+      expected: o.expectedTotalHtg ?? o.totalHtg, fee: o.deliveryFeeHtg, createdAt: o.createdAt, proofPath: null, proofHash: null, local: true,
+      pointsUsed: Number(o.pointsUsed) || 0, couponCode: o.couponCode || "", eventId: o.eventId || null
     };
   }
 
@@ -905,6 +908,48 @@
   // Commande WhatsApp : statut "En attente de validation" jusqu'à ce que l'admin la valide
   const isWaiting = (s) => s === "En attente" || s === "En attente de validation";
   const toProcess = (o) => needsCheck(o) || (o.paymentStatus === "unpaid" && isWaiting(o.status));
+
+  // ----- Contrôle avant validation (coupon, points, cashback, base fournisseur) -----
+  function orderControl(o) {
+    const R = window.YKRegles;
+    if (!R) return null;
+    const total = R.totalProduits(o.items), base = R.baseEligible(o.items);
+    if (!total) return null;
+    const paid = Math.max(0, (Number(o.expected) || 0) - (Number(o.fee) || 0));
+    const discount = Math.max(0, total - paid);
+    const ptsHtg = o.pointsUsed * R.POINT_HTG;
+    const hasCoupon = Boolean(o.couponCode), byPoints = o.method === "Points";
+    const couponHtg = hasCoupon ? Math.max(0, discount - ptsHtg) : 0;
+    const ev = o.eventId && window.YorkideEvents ? window.YorkideEvents.allEvents().find((e) => String(e.id) === String(o.eventId)) : null;
+    const noEarn = byPoints || Boolean(ev && ev.blockPointsEarn);
+    const rate = noEarn ? 0 : R.tauxCashback(hasCoupon, o.pointsUsed > 0);
+    const cashback = noEarn ? 0 : R.pointsCashback(base, hasCoupon, o.pointsUsed > 0);
+    const pct = (discount / total) * 100;
+    const cashPct = (cashback * R.POINT_HTG / total) * 100;
+    const warnings = [];
+    if (!byPoints) {
+      if (couponHtg > base * R.config.couponPctMax / 100 + 1) warnings.push(`Remise coupon${o.eventId ? " + évènement" : ""} au-dessus de ${R.config.couponPctMax} %`);
+      if (hasCoupon && base < R.config.couponPanierMinHtg) warnings.push(`Coupon sur un panier inférieur à ${fmtHtg(R.config.couponPanierMinHtg)}`);
+      const cap = R.bornesPoints(hasCoupon)[1];
+      if (ptsHtg > base * cap / 100 + 0.01) warnings.push(`Points au-dessus du plafond de ${cap} %`);
+      if (pct + cashPct > R.config.baseFournisseurPct) warnings.push(`Rabais + cashback dépassent la base fournisseur de ${R.config.baseFournisseurPct} %`);
+    }
+    return { couponHtg, points: o.pointsUsed, ptsHtg, cashback, rate, pct, cashPct, base: R.config.baseFournisseurPct, warnings, event: Boolean(o.eventId) };
+  }
+  function controlLines(o) {
+    const k = orderControl(o);
+    if (!k) return [];
+    const n = (x) => x.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+    return [
+      `coupon_htg : ${fmtHtg(k.couponHtg)}${o.couponCode ? ` (${o.couponCode}${k.event ? ", évènement inclus" : ""})` : ""}`,
+      `points_deducted : ${n(k.points)} pts`,
+      `points_discount_htg : ${fmtHtg(k.ptsHtg)}`,
+      `cashback_points_to_award : ${n(k.cashback)} pts (${n(k.rate * 100)} %)`,
+      `Rabais total : ${n(k.pct)} % (+ cashback ${n(k.cashPct)} %) / base fournisseur ${k.base} %`,
+      ...k.warnings.map((w) => `⚠️ ${w}`)
+    ];
+  }
+  const controlHtml = (o) => controlLines(o).map((l) => `<div>${escHtml(l)}</div>`).join("");
 
   // ----- Alertes "nouvelle commande" -----
   function beep() {
@@ -1014,21 +1059,34 @@
     return true;
   }
 
+  const validating = new Set();
+  const isSettled = (s) => ["Validée", "En préparation", "En livraison", "Livré"].includes(s);
+
   window.updateOrderDeliveryStatus = async function (code, newStatus) {
-    if (!ORDER_STATUSES.includes(newStatus)) return;
-    if (await patchOrder(code, { remote: { status: newStatus }, local: { status: newStatus } })) {
-      showToast(`Commande ${code} → ${newStatus}`);
-    } else window.renderAdminOrders();
+    if (!ORDER_STATUSES.includes(newStatus) || validating.has(code)) return;
+    const o = currentOrders().find((x) => x.code === code);
+    if (o && newStatus === "Validée" && !isSettled(o.status) &&
+        !confirm(`Valider la commande ${code} ?\n\n${controlLines(o).join("\n")}`)) { window.renderAdminOrders(); return; }
+    validating.add(code);
+    try {
+      if (await patchOrder(code, { remote: { status: newStatus }, local: { status: newStatus } })) {
+        showToast(`Commande ${code} → ${newStatus}`);
+      } else window.renderAdminOrders();
+    } finally { validating.delete(code); }
   };
 
   window.approveOrderPayment = async function (code) {
     const o = currentOrders().find((x) => x.code === code);
-    if (!o) return;
-    if (!confirm(`Confirmez-vous avoir reçu ${fmtHtg(o.expected)} sur votre ${o.method} pour la commande ${code} ?`)) return;
-    if (await patchOrder(code, {
-      remote: { payment_status: "paid", status: "Validée" },
-      local: { paymentStatus: "paid", status: "Validée" }
-    })) { closeProofModal(); showToast(`Commande ${code} validée ✅`); }
+    if (!o || validating.has(code)) return;
+    if (isSettled(o.status)) { showToast(`Commande ${code} déjà validée`); return; }
+    if (!confirm(`Confirmez-vous avoir reçu ${fmtHtg(o.expected)} sur votre ${o.method} pour la commande ${code} ?\n\n${controlLines(o).join("\n")}`)) return;
+    validating.add(code);
+    try {
+      if (await patchOrder(code, {
+        remote: { payment_status: "paid", status: "Validée" },
+        local: { paymentStatus: "paid", status: "Validée" }
+      })) { closeProofModal(); showToast(`Commande ${code} validée ✅`); }
+    } finally { validating.delete(code); }
   };
 
   window.rejectOrderPayment = async function (code) {
@@ -1066,6 +1124,7 @@
           <div style="font-size:20px;font-weight:800">Montant attendu : ${escHtml(fmtHtg(o.expected))}</div>
           <div style="font-size:12px;opacity:.8">Vérifiez : montant exact, numéro marchand, date du jour, numéro de transaction.</div>
         </div>
+        <div style="color:#fff;font:13px/1.6 sans-serif;margin-bottom:8px">${controlHtml(o)}</div>
         <img src="${url}" alt="Capture de paiement" style="max-width:100%;max-height:68vh;border-radius:10px;background:#fff" />
         ${decide}
         <button type="button" class="mini-btn" style="margin-top:12px" onclick="closeProofModal()">Fermer</button>`;
@@ -1135,6 +1194,7 @@
             <ul style="margin:6px 0 6px 18px;padding:0">${items}</ul>
             <div style="font-size:15px"><strong>À recevoir : ${escHtml(fmtHtg(o.expected))}</strong> via ${escHtml(o.method)}</div>
             ${dup}
+            ${toProcess(o) ? `<div style="margin-top:6px;padding:8px;border:1px dashed #94a3b8;border-radius:8px">${controlHtml(o)}</div>` : ""}
           </div>
           <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">${actions}</div>
         </div>`;
