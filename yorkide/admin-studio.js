@@ -142,6 +142,7 @@
     d = d || {};
     return { info: d.info || {}, themes: d.themes && d.themes.length ? d.themes : JSON.parse(JSON.stringify(DEFAULTS)), forced: d.forced || "", replace: d.replace || [] };
   }
+  window.ykStudioApi = { get: function () { return draft; }, save: function () { persist(); } };
   function persist() { L.setItem("ykStudioDraft", JSON.stringify(draft)); }
   function themeById(id) { return draft.themes.filter(function (t) { return t.id === id; })[0]; }
   function fillThemeLists() {
