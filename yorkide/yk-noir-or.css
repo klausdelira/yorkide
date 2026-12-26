@@ -124,3 +124,7 @@ html body .search-pill-box{background:#fff!important;border:1px solid #D4AF37!im
 html body .search-pill-box input{background:transparent!important;color:#1E293B!important}
 html body button.search-icon-btn,html body button.search-icon-btn i{background:none!important;border:0!important;color:#B8902F!important}
 html body button.search-submit-btn{background:#16133A!important;color:#D4AF37!important;border:1px solid #D4AF37!important;border-radius:999px!important}
+
+/* Kamera ak bouton rechèch : pi fò pase règ bouton global la */
+html body .search-pill-box button.search-icon-btn:not(#_):not(#__),html body .search-pill-box button.search-icon-btn:not(#_):not(#__) i{background:none!important;border:0!important;box-shadow:none!important;color:#B8902F!important}
+html body .search-pill-box button.search-submit-btn:not(#_):not(#__){background:#16133A!important;color:#D4AF37!important;border:1px solid #D4AF37!important;border-radius:999px!important}
