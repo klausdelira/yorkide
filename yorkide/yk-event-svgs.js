@@ -41,7 +41,7 @@ var S={
 "ui-kwen-kado":ribbon+bow,"ui-riban-panyen":bow,"ui-ti-etwal":spark,
 "ui-sak-acha":p(P,"M9 16h30l3 30H6z")+l(K,"M17 20v-8a7 7 0 0 1 14 0v8")};
 var IDS=Object.keys(S).map(function(k){return "yk-svg-"+k});
-window.YKDECO={ids:IDS};
+window.YKDECO={ids:IDS,shapes:S};
 if(/\/admin/.test(location.pathname))return;
 var prev=/[?&]ykapercu=1/.test(location.search),d={};
 try{d=(JSON.parse(localStorage.getItem(prev?"ykStudioDraft":"ykStudio"))||{}).look||{}}catch(e){}
