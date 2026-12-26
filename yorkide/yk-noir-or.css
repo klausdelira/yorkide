@@ -6,7 +6,7 @@ html body a.shortcut-tab:not(.settings-item):not(.yk-vip-ticket):not([class*="sw
 html body a.sec-tile:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item),
 html body a.tab-btn:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item),
 html body .warehouse-pill:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item),
-html body footer a[class*="btn"]:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item){background:#1b1b1f!important;color:#c4a75e!important;border:1px solid #c4a75e!important}
+html body footer a[class*="btn"]:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item){background:#16133A!important;color:#D4AF37!important;border:1px solid #D4AF37!important}
 html body button:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item) *,
 html body input[type=submit]:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item) *,
 html body a[class*="btn"]:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item) *,
@@ -15,7 +15,7 @@ html body a.shortcut-tab:not(.settings-item):not(.yk-vip-ticket):not([class*="sw
 html body a.sec-tile:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item) *,
 html body a.tab-btn:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item) *,
 html body .warehouse-pill:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item) *,
-html body footer a[class*="btn"]:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item) *{color:#c4a75e!important}
+html body footer a[class*="btn"]:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item) *{color:#D4AF37!important}
 html body button:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item).active,
 html body button:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item).selected,
 html body button:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item).on,
@@ -51,7 +51,7 @@ html body .warehouse-pill:not(.settings-item):not(.yk-vip-ticket):not([class*="s
 html body footer a[class*="btn"]:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item).active,
 html body footer a[class*="btn"]:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item).selected,
 html body footer a[class*="btn"]:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item).on,
-html body footer a[class*="btn"]:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item)[aria-selected="true"]{background:#c4a75e!important;color:#1b1b1f!important}
+html body footer a[class*="btn"]:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item)[aria-selected="true"]{background:#D4AF37!important;color:#16133A!important}
 html body button:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item).active *,
 html body button:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item).selected *,
 html body button:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item).on *,
@@ -87,17 +87,28 @@ html body .warehouse-pill:not(.settings-item):not(.yk-vip-ticket):not([class*="s
 html body footer a[class*="btn"]:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item).active *,
 html body footer a[class*="btn"]:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item).selected *,
 html body footer a[class*="btn"]:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item).on *,
-html body footer a[class*="btn"]:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item)[aria-selected="true"] *{color:#1b1b1f!important}
+html body footer a[class*="btn"]:not(.settings-item):not(.yk-vip-ticket):not([class*="swatch"]):not([class*="color"]):not([class*="close"]):not(.nav-item):not(.circle-sub-item)[aria-selected="true"] *{color:#16133A!important}
 html body button:disabled{opacity:.5}
-html body .yk-bell{border:1px solid #c4a75e!important}
+html body .yk-bell{border:1px solid #D4AF37!important}
 
 /* Réductions (coupon, points, événement) en rouge */
-.sum-line.discount strong,.sum-line.discount span,.yc-discount-row span,.yc-discount-row strong,#discountPercentBadge.is-off{color:#c62828!important}
+.sum-line.discount strong,.sum-line.discount span,.yc-discount-row span,.yc-discount-row strong,#discountPercentBadge.is-off{color:#DC2626!important}
 /* Badges produits */
 .yk-badges{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
 .yk-badge{display:inline-block;padding:2px 7px;border-radius:8px;font:700 10.5px/1.5 sans-serif;color:#fff}
-.yk-badge-new{background:#2f7d62}
-.yk-badge-offer{background:#b4552d}
-.yk-badge-coupon{background:#c62828}
+.yk-badge-new{background:#0D9488}
+.yk-badge-offer{background:#DC2626}
+.yk-badge-coupon{background:#DC2626}
 .yk-video{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000;margin-top:8px}
-.yk-offer{background:#c62828!important;font-size:13px}
+.yk-offer{background:#DC2626!important;font-size:13px}
+
+/* Palette commune (inscription et tirage gardent leur fond : texte clair) */
+html body:not(:has(link[href="inscription.css"])){--yk-navy:#16133A;--yk-gold:#D4AF37}
+html:not(:has(link[href="inscription.css"],link[href="tirage.css"])) body{background:#F8FAFC!important}
+html body>header{background:#16133A!important;color:#F8FAFC!important;border-bottom:2px solid #D4AF37!important}
+html body>header :is(a,i,h1,h2,strong,small){color:#D4AF37!important}
+html body .bottom-nav{background:#16133A!important;border-top:1px solid #D4AF37!important}
+html body .bottom-nav .nav-item,html body .bottom-nav .nav-item :is(i,span){color:#F8FAFC!important}
+html body .bottom-nav .nav-item.active,html body .bottom-nav .nav-item.active :is(i,span){color:#D4AF37!important}
+html body .bottom-nav .cart-badge{background:#FACC15!important;color:#16133A!important}
+html body .product-card{background:#fff!important;border:1px solid #E2E8F0!important;border-radius:16px!important}
