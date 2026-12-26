@@ -1,278 +1,508 @@
 // =========================================================
-// YORKIDE — admin-events.js
-// Onglet « Événements » (admin) + envoi cadeau / message à un compte précis.
-// Chargé APRÈS admin.js et yorkide-events.js dans admin.html.
+// YORKIDE — yorkide-events.js
+// Règ pwen/koupon, cashback 2 % / 1 % / 0,5 % / 0, evènman admin
+// (rediksyon, achte ak pwen), tèm evènman, mesaj/kado pou yon kont.
+// Chaje APRÈ yorkide-sync.js sou chak paj kliyan (ak sou admin.html pou helper yo).
 // =========================================================
 (function () {
   "use strict";
-  var L = window.localStorage;
-  var YE = window.YorkideEvents;
-  if (!YE) return;
 
-  function J(k, d) { try { var v = JSON.parse(L.getItem(k)); return v == null ? d : v; } catch (_) { return d; } }
-  function S(k, v) { try { L.setItem(k, JSON.stringify(v)); } catch (_) {} }
-  function $(id) { return document.getElementById(id); }
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); }
-  function toast(msg) {
-    var el = $("adminToast"); if (!el) return;
-    el.textContent = msg; el.classList.add("show");
-    clearTimeout(window.__ykAdmToast);
-    window.__ykAdmToast = setTimeout(function () { el.classList.remove("show"); }, 3200);
-  }
+  var L = window.localStorage;
+  var IS_ADMIN = /admin\.html$/.test(location.pathname);
+
+  var POINT_VALUE_HTG = 0.25;
+  var CASHBACK_RATE = 0.02;    // to maksimòm (san koupon, san pwen) — gade tauxCashback()
+  var HTG_PER_USD = (window.YORKIDE_RATE || 132);
+  var CASHBACK_OK_STATUS = ["Validée", "En préparation", "En livraison", "Livré"];
 
   var sb = window.YORKIDE_SUPABASE || {};
   var sbOn = Boolean(sb.url && sb.anonKey);
-  function sbReq(path, method, body, extra) {
-    var token = sessionStorage.getItem("yorkideAdminJwt") || sb.anonKey;
-    return fetch(sb.url + "/rest/v1/" + path, {
-      method: method,
-      headers: Object.assign({ "Content-Type": "application/json", apikey: sb.anonKey, Authorization: "Bearer " + token }, extra || {}),
-      body: body ? JSON.stringify(body) : undefined
+
+  // ---------- RÈG PWEN & KOUPON (yon sèl kote pou tout sit la) ----------
+  // Admin lan ka chanje valè yo nan yorkide-config.js : window.YORKIDE_REGLES = { couponPanierMinHtg: 15000 }
+  var REGLES = Object.assign({
+    couponPanierMinHtg: 8000,   // panye minimòm pou yon koupon
+    couponPlafondHtg: 0,        // plafon koupon an HTG (0 = okenn lòt plafon pase 15 %)
+    couponPctMin: 5, couponPctMax: 15,
+    ptsSansCoupon: [10, 15],    // % sou subtotal_produits
+    ptsAvecCoupon: [3, 5],
+    baseFournisseurPct: 20
+  }, window.YORKIDE_REGLES || {});
+  function prixUnite(it) { return Number(it.priceHtg) || Math.round((Number(it.priceUsd) || 0) * HTG_PER_USD); }
+  function totalProduits(items) { return (items || []).reduce(function (s, it) { return s + prixUnite(it) * Math.max(1, Number(it.qty) || 1); }, 0); }
+  // Atik an gwo pa resevwa ni koupon ni pwen
+  function baseEligible(items) { return totalProduits((items || []).filter(function (it) { return it.discount !== "GROS"; })); }
+  function couponMinimum(c) { return Math.max(Number(REGLES.couponPanierMinHtg) || 0, Number(c && (c.minSubtotalHtg != null ? c.minSubtotalHtg : c.min_subtotal_htg)) || 0); }
+  function couponRemise(base, c) {
+    if (!c || base <= 0 || base < couponMinimum(c)) return 0;
+    var v = Number(c.discount_value) || 0, r = 0;
+    if (c.discountHtg !== undefined) r = Number(c.discountHtg) || 0;
+    else if (c.discount_type === "percent") r = Math.round(base * Math.min(v, REGLES.couponPctMax) / 100);
+    else if (c.discount_type === "fixed_htg") r = v;
+    else if (c.discount_type === "fixed_usd") r = Math.round(v * HTG_PER_USD);
+    var plafond = Math.floor(base * REGLES.couponPctMax / 100);
+    if (REGLES.couponPlafondHtg > 0) plafond = Math.min(plafond, REGLES.couponPlafondHtg);
+    return Math.max(0, Math.min(r, plafond));
+  }
+  function bornesPoints(avecCoupon) { return avecCoupon ? REGLES.ptsAvecCoupon : REGLES.ptsSansCoupon; }
+  // pct = % sou subtotal_produits (JAMÈ sou balans pwen kliyan an)
+  function pointsRemise(base, pct, solde, resteAPayer) {
+    var b = bornesPoints(false), a = bornesPoints(true);
+    var p = Math.min(Math.max(Number(pct) || 0, 0), Math.max(a[1], b[1]));
+    var htg = Math.floor(Math.max(0, Math.min(base * p / 100, resteAPayer, (Number(solde) || 0) * POINT_VALUE_HTG)));   // même arrondi que le serveur
+    var points = Math.floor(htg / POINT_VALUE_HTG);
+    return { points: points, htg: points * POINT_VALUE_HTG };
+  }
+  function tauxCashback(avecCoupon, avecPoints) {
+    if (avecCoupon && avecPoints) return 0;
+    if (avecCoupon) return 0.01;
+    if (avecPoints) return 0.005;
+    return 0.02;
+  }
+  function pointsCashback(base, avecCoupon, avecPoints) { return Math.floor(base * tauxCashback(avecCoupon, avecPoints) / POINT_VALUE_HTG + 1e-9); }
+  // Mòd lokal : pwen kòmand ki poko valide yo pa ka sèvi de fwa (men yo pa debite toujou)
+  function pointsReserves() {
+    if (sbOn) return 0;
+    var l = J("yorkide_orders", []), adm = J("yorkideOrders", []), st = {};
+    (Array.isArray(adm) ? adm : []).forEach(function (o) { if (o) st[String(o.id || o.ref)] = o.status; });
+    return (Array.isArray(l) ? l : []).reduce(function (s, o) {
+      if (!o || !o.debitOnValidation || o.pointsDebited) return s;
+      var x = st[String(o.id || o.ref)] || o.status;
+      return (x === "Rejetée" || x === "Annulée") ? s : s + (Number(o.pointsUsed) || 0);
+    }, 0);
+  }
+  window.YKRegles = {
+    config: REGLES, POINT_HTG: POINT_VALUE_HTG, totalProduits: totalProduits, baseEligible: baseEligible,
+    couponMinimum: couponMinimum, couponRemise: couponRemise, bornesPoints: bornesPoints, pointsRemise: pointsRemise,
+    tauxCashback: tauxCashback, pointsCashback: pointsCashback, pointsReserves: pointsReserves
+  };
+
+  function J(k, d) { try { var v = JSON.parse(L.getItem(k)); return v == null ? d : v; } catch (_) { return d; } }
+  function S(k, v) { try { L.setItem(k, JSON.stringify(v)); } catch (_) {} }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); }
+
+  // ---------- Pwen <-> Gourdes (HTG) ----------
+  function ptsToHtg(p) { return (Number(p) || 0) * POINT_VALUE_HTG; }
+  function htgToPts(h) { return Math.ceil((Number(h) || 0) / POINT_VALUE_HTG); }
+  function fmtHtg(n) { return (Number(n) || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " HTG"; }
+
+  // ---------- Evènman ----------
+  function allEvents() { var l = J("yorkideEvents", []); return Array.isArray(l) ? l : []; }
+  function eventState(e, t) {
+    if (!e || e.enabled === false) return "off";
+    var s = Date.parse(e.start), en = Date.parse(e.end);
+    if (isNaN(s) || isNaN(en)) return "off";
+    t = t || Date.now();
+    if (t < s) return "upcoming";
+    if (t >= en) return "ended";
+    return "active";
+  }
+  function activeEvents() { return allEvents().filter(function (e) { return eventState(e) === "active"; }); }
+  function discountEvent() {
+    var best = null;
+    activeEvents().forEach(function (e) {
+      if (e.type === "discount" && Number(e.discountPercent) > 0 && (!best || e.discountPercent > best.discountPercent)) best = e;
     });
+    return best;
   }
-  function pushEvent(ev) {
-    if (!sbOn) return;
-    sbReq("site_events", "POST", { id: ev.id, data: ev, updated_at: new Date().toISOString() }, { Prefer: "resolution=merge-duplicates,return=minimal" })
-      .then(function (r) { if (!r.ok) toast("Événement enregistré ici, mais pas sur Supabase (migration-evenements.sql lancée ?)"); })
-      .catch(function () {});
+  function discountFor(subtotal) {
+    var e = discountEvent();
+    if (!e) return { event: null, amount: 0 };
+    return { event: e, amount: Math.round((Number(subtotal) || 0) * Number(e.discountPercent) / 100) };
   }
-  function dropEvent(id) {
-    if (!sbOn) return;
-    sbReq("site_events?id=eq." + encodeURIComponent(id), "DELETE").catch(function () {});
+  function pointsUseBlocked() { return activeEvents().some(function (e) { return e.type === "discount" && e.blockPointsUse; }); }
+  function pointsEarnBlocked() { return activeEvents().some(function (e) { return e.type === "discount" && e.blockPointsEarn; }); }
+
+  // Pwodwi ki disponib ak pwen pandan yon evènman "achte ak pwen"
+  function pointsOffer(prod) {
+    if (!prod) return null;
+    var id = String(prod.id), found = null;
+    activeEvents().forEach(function (e) {
+      if (found || e.type !== "points_buy") return;
+      if ((e.productIds || []).map(String).indexOf(id) < 0) return;
+      var custom = e.pointsPrices && Number(e.pointsPrices[id]);
+      var unitHtg = Math.round((Number(prod.priceUsd) || 0) * HTG_PER_USD);
+      found = { event: e, points: custom > 0 ? custom : htgToPts(unitHtg) };
+    });
+    return found;
   }
 
-  // ---------- Produits disponibles ----------
-  function allProducts() {
-    // Catalogue + produits de Supabase (fournis par admin.js)
-    return typeof window.__ykAllProducts === "function" ? window.__ykAllProducts() : [];
-  }
-
-  // ---------- Formulaire ----------
-  function toLocalInput(d) {
-    var p = function (n) { return String(n).padStart(2, "0"); };
-    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
-  }
-  window.evTypeChanged = function () {
-    var t = $("evType").value;
-    $("evDiscountBox").style.display = t === "discount" ? "block" : "none";
-    $("evPointsBox").style.display = t === "points_buy" ? "block" : "none";
-  };
-  window.evPresetChanged = function () {
-    var p = YE.PRESETS[$("evPreset").value];
-    if (p && $("evPreset").value !== "custom") { $("evAccent").value = p.accent; $("evEmoji").value = p.emoji; }
-  };
-  function renderProductPicker() {
-    var box = $("evProductList"); if (!box) return;
-    var q = ($("evProductSearch") && $("evProductSearch").value || "").toLowerCase();
-    var checked = {}, prices = {};
-    box.querySelectorAll("input[type=checkbox]").forEach(function (c) { if (c.checked) checked[c.value] = 1; });
-    box.querySelectorAll("input[type=number]").forEach(function (n) { if (n.value) prices[n.dataset.pid] = n.value; });
-    box.innerHTML = allProducts().filter(function (p) { return !q || String(p.title).toLowerCase().indexOf(q) >= 0; }).map(function (p) {
-      var htg = Math.round((Number(p.priceUsd) || 0) * YE.HTG_PER_USD), auto = YE.htgToPts(htg), id = esc(p.id);
-      return '<div class="row-item"><label style="display:flex;gap:8px;align-items:center;flex:1">' +
-        '<input type="checkbox" value="' + id + '"' + (checked[p.id] ? " checked" : "") + '> <span>' + esc(p.title) + ' <small>(' + YE.fmtHtg(htg) + ')</small></span></label>' +
-        '<input type="number" min="1" data-pid="' + id + '" placeholder="' + auto + ' pts" value="' + esc(prices[p.id] || "") + '" style="width:92px" title="Prix en points (vide = ' + auto + ' pts automatique)"></div>';
-    }).join("") || '<div class="row-item">Aucun produit.</div>';
-  }
-  window.renderEvProductPicker = renderProductPicker;
-
-  window.handleCreateEvent = function (e) {
-    if (e && e.preventDefault) e.preventDefault();
-    var name = ($("evName").value || "").trim(), type = $("evType").value;
-    var s = new Date($("evStart").value), en = new Date($("evEnd").value);
-    if (!name) return toast("Donnez un nom à l'événement");
-    if (isNaN(s) || isNaN(en)) return toast("Choisissez la date de début et de fin");
-    if (en <= s) return toast("La fin doit être après le début");
-    var ev = {
-      id: "ev_" + Date.now(), name: name, type: type, enabled: true,
-      start: s.toISOString(), end: en.toISOString(), message: ($("evMessage").value || "").trim(),
-      theme: { preset: $("evPreset").value, accent: $("evAccent").value, emoji: ($("evEmoji").value || "").trim() },
-      created_at: new Date().toISOString()
-    };
-    if (type === "discount") {
-      var pct = Number($("evPercent").value);
-      if (!(pct > 0 && pct <= 90)) return toast("Pourcentage de réduction : entre 1 et 90");
-      ev.discountPercent = pct; ev.blockPointsEarn = $("evBlockEarn").checked; ev.blockPointsUse = $("evBlockUse").checked;
-    } else {
-      ev.productIds = []; ev.pointsPrices = {}; ev.pointsOnly = true;
-      ev.maxPointsPerCustomer = Math.max(0, Math.floor(Number($("evMaxPts").value) || 0));
-      $("evProductList").querySelectorAll("input[type=checkbox]").forEach(function (c) { if (c.checked) ev.productIds.push(c.value); });
-      $("evProductList").querySelectorAll("input[type=number]").forEach(function (n) { if (n.value && ev.productIds.indexOf(n.dataset.pid) >= 0) ev.pointsPrices[n.dataset.pid] = Number(n.value); });
-      if (!ev.productIds.length) return toast("Choisissez au moins un produit");
+  // ---------- Kont / pwen kliyan ----------
+  function currentUser() { return J("yorkide_current_user", null) || J("yorkideCurrentUser", null); }
+  function currentAccount() {
+    var cur = currentUser(); if (!cur) return null;
+    var accs = J("yorkideAccounts", []);
+    for (var i = 0; i < accs.length; i++) {
+      var a = accs[i];
+      if (a && ((cur.phone && a.phone === cur.phone) || (cur.email && a.email && String(a.email).toLowerCase() === String(cur.email).toLowerCase()))) return a;
     }
-    var list = YE.allEvents(); list.push(ev); S("yorkideEvents", list);
-    pushEvent(ev);
-    $("evForm").reset(); $("evMaxPts").value = $("evDefaultLimit").value; window.evTypeChanged(); renderProductPicker(); presetDates();
-    renderEvents();
-    toast("Événement « " + name + " » programmé" + (sbOn ? "" : " (mode local)"));
-  };
-
-  window.setEventLimit = function (id) {
-    var v = Math.max(0, Math.floor(Number($("lim_" + id).value) || 0)), list = YE.allEvents(), ev = null;
-    list.forEach(function (x) { if (x.id === id) { x.maxPointsPerCustomer = v; ev = x; } });
-    if (!ev) return;
-    S("yorkideEvents", list); pushEvent(ev); renderEvents();
-    toast("Limite : " + (v > 0 ? v.toLocaleString("fr-FR") + " pts par client" : "illimitée"));
-  };
-  window.saveDefaultPointsLimit = function () {
-    var v = Math.max(0, Math.floor(Number($("evDefaultLimit").value) || 0));
-    L.setItem("yorkidePointsLimitDefault", String(v));
-    $("evMaxPts").value = v;
-    renderEvents();
-    toast("Limite par défaut : " + (v > 0 ? v.toLocaleString("fr-FR") + " pts" : "illimitée"));
-  };
-
-  window.endEventNow = function (id) {
-    var list = YE.allEvents(), ev = null;
-    list.forEach(function (x) { if (x.id === id) { ev = x; x.end = new Date().toISOString(); } });
-    if (!ev) return;
-    S("yorkideEvents", list); pushEvent(ev); renderEvents(); toast("Événement terminé");
-  };
-  window.deleteEvent = function (id) {
-    if (!window.confirm("Supprimer cet événement ?")) return;
-    S("yorkideEvents", YE.allEvents().filter(function (x) { return x.id !== id; }));
-    dropEvent(id); renderEvents(); toast("Événement supprimé");
-  };
-
-  var STATE_LABEL = { active: ["🟢 En cours", "#16a34a"], upcoming: ["🕒 À venir", "#2563eb"], ended: ["⚪ Terminé", "#6b7280"], off: ["⛔ Désactivé", "#6b7280"] };
-  function describe(ev) {
-    if (ev.type === "discount") {
-      return "-" + ev.discountPercent + " % sur toutes les commandes" +
-        (ev.blockPointsEarn ? " · pas de points gagnés" : "") + (ev.blockPointsUse ? " · points non utilisables" : "");
-    }
-    var lim = YE.limitOf(ev);
-    return (ev.productIds || []).length + " produit(s) achetables avec des points · limite " + (lim > 0 ? lim.toLocaleString("fr-FR") + " pts par client (≈ " + YE.fmtHtg(YE.ptsToHtg(lim)) + ")" : "illimitée");
+    return null;
   }
-  function renderEvents() {
-    var box = $("adminEventsList"), agenda = $("adminEventsAgenda");
-    if (!box) return;
-    var list = YE.allEvents().slice().sort(function (a, b) { return Date.parse(a.start) - Date.parse(b.start); });
-    if (!list.length) { box.innerHTML = '<div class="row-item">Aucun événement programmé.</div>'; if (agenda) agenda.innerHTML = ""; return; }
-    box.innerHTML = list.map(function (ev) {
-      var st = STATE_LABEL[YE.eventState(ev)] || STATE_LABEL.off;
-      return '<div class="row-item"><div><strong>' + esc(ev.name) + '</strong> <span class="badge-pill" style="background:' + st[1] + ';color:#fff">' + st[0] + '</span>' +
-        '<div><small>' + esc(describe(ev)) + '</small></div><div><small>Du ' + esc(YE.fmtDate(ev.start)) + ' au ' + esc(YE.fmtDate(ev.end)) + '</small></div></div>' +
-        (ev.type === "points_buy" ? '<div style="margin-top:4px"><small>Limite pts/client : </small><input type="number" min="0" step="100" id="lim_' + esc(ev.id) + '" value="' + YE.limitOf(ev) + '" style="width:90px"> <button type="button" class="mini-btn" onclick="setEventLimit(\'' + esc(ev.id) + '\')">OK</button></div>' : '') +
-        '<div>' + (YE.eventState(ev) === "active" ? '<button type="button" class="mini-btn" onclick="endEventNow(\'' + esc(ev.id) + '\')">Terminer</button> ' : '') +
-        '<button type="button" class="mini-btn danger" onclick="deleteEvent(\'' + esc(ev.id) + '\')">Suppr.</button></div></div>';
-    }).join("");
-    // Colonne agenda par mois
-    if (agenda) {
-      var months = {};
-      list.forEach(function (ev) {
-        var d = new Date(ev.start), k = d.toLocaleString("fr-FR", { month: "long", year: "numeric" });
-        (months[k] = months[k] || []).push(ev);
+  function getPts() {
+    return parseInt(L.getItem("yorkide_loyalty_points") || L.getItem("yorkide_user_points") || L.getItem("yorkidePoints") || "0", 10) || 0;
+  }
+  // Ajoute/retire pwen (delta) nan tout kote ke sit la li pwen yo, san double-konte ak syncAdminPoints
+  function applyDelta(delta, reason) {
+    delta = Math.round(Number(delta) || 0);
+    if (!delta) return getPts();
+    var next = Math.max(0, getPts() + delta);
+    ["yorkide_loyalty_points", "yorkide_user_points", "yorkidePoints"].forEach(function (k) { L.setItem(k, String(next)); });
+    var cur = currentUser();
+    if (cur) { cur.points = next; S("yorkide_current_user", cur); S("yorkideCurrentUser", cur); }
+    var accs = J("yorkideAccounts", []), acc = currentAccount();
+    if (acc) {
+      accs.forEach(function (a) {
+        if (a && a.phone === acc.phone) {
+          a.points = Math.max(0, (Number(a.points) || 0) + delta);
+          var key = "yorkideAdminPtsSeen:" + a.phone, seen = L.getItem(key);
+          if (seen !== null) L.setItem(key, String(Math.max(0, (Number(seen) || 0) + delta)));
+        }
       });
-      agenda.innerHTML = Object.keys(months).map(function (k) {
-        return '<div style="margin-bottom:10px"><strong style="text-transform:capitalize">' + esc(k) + '</strong>' +
-          months[k].map(function (ev) {
-            var t = YE.themeOf(ev);
-            return '<div style="border-left:4px solid ' + esc(t.accent) + ';padding:4px 8px;margin:4px 0;font-size:13px">' + esc(t.emoji) + ' ' + esc(ev.name) +
-              ' — ' + esc(YE.fmtDate(ev.start)) + ' → ' + esc(YE.fmtDate(ev.end)) + '</div>';
-          }).join("") + '</div>';
-      }).join("");
+      S("yorkideAccounts", accs);
+      var logs = J("yorkidePointLogs", []);
+      logs.unshift({ member: acc.name || acc.phone, delta: delta, reason: reason || "Mouvement de points", created_at: new Date().toISOString() });
+      S("yorkidePointLogs", logs.slice(0, 50));
+    }
+    window.dispatchEvent(new CustomEvent("yorkide:pointsUpdated", { detail: { points: next } }));
+    window.dispatchEvent(new CustomEvent("yorkide:points-updated", { detail: { points: next } }));
+    return next;
+  }
+
+  function popup(icon, title, text) {
+    if (IS_ADMIN) return;
+    if (window.YorkideSync && window.YorkideSync.popup) window.YorkideSync.popup(icon, title, text);
+  }
+
+  // ---------- Règleman pwen lè admin valide kòmand lan (mòd lokal sèlman) ----------
+  function processOrderPoints() {
+    if (IS_ADMIN || sbOn) return;   // avec Supabase : le règlement doit être fait par le SERVEUR (SQL)
+    var cust = J("yorkide_orders", []), adm = J("yorkideOrders", []);
+    if (!Array.isArray(cust)) return;
+    var admBy = {};
+    (Array.isArray(adm) ? adm : []).forEach(function (o) { if (o) admBy[String(o.id || o.ref)] = o; });
+    var changed = false;
+    cust.forEach(function (o) {
+      if (!o) return;
+      var a = admBy[String(o.id || o.ref)];
+      var st = (a && a.status) || o.status;
+      var used = Number(o.pointsUsed) || 0, byPoints = o.payMethod === "Points";
+      if (st === "Rejetée" || st === "Annulée") {
+        // Ranbouse sèlman sa ki te debite vre
+        if (used > 0 && (!o.debitOnValidation || o.pointsDebited) && !o.pointsRefunded) {
+          o.pointsRefunded = true; changed = true;
+          applyDelta(used, "Remboursement commande " + (o.ref || o.id));
+          popup("↩️", "Points remboursés", used + " points ont été rendus à votre compte.");
+        }
+        if (o.cashbackCredited && o.cashbackPoints > 0 && !o.cashbackReversed) {
+          o.cashbackReversed = true; changed = true;
+          applyDelta(-o.cashbackPoints, "Annulation cashback " + (o.ref || o.id));
+        }
+        return;
+      }
+      if (byPoints || o.pointsSettled || CASHBACK_OK_STATUS.indexOf(st) < 0) return;
+      o.pointsSettled = true; changed = true;   // lock : yon sèl fwa
+      if (o.debitOnValidation && !o.pointsDebited && used > 0) {
+        o.pointsDebited = true;
+        applyDelta(-used, "Points utilisés commande " + (o.ref || o.id));
+      }
+      if (o.cashbackEligible && !o.noCashback && !o.cashbackCredited) {
+        var pts = pointsCashback(totalProduits(o.items), Boolean(o.couponCode), used > 0);
+        o.cashbackCredited = true; o.cashbackPoints = pts;
+        if (pts > 0) {
+          applyDelta(pts, "Cashback commande " + (o.ref || o.id));
+          popup("🪙", "+" + pts + " points offerts !", "Vos points fidélité sont crédités.");
+        }
+      }
+    });
+    if (changed) {
+      S("yorkide_orders", cust);
+      var flags = {}; cust.forEach(function (o) { if (o) flags[String(o.id || o.ref)] = o; });
+      if (Array.isArray(adm)) {
+        adm.forEach(function (m) {
+          var o = m && flags[String(m.id || m.ref)];
+          if (o) { m.cashbackCredited = o.cashbackCredited; m.cashbackPoints = o.cashbackPoints; m.pointsRefunded = o.pointsRefunded; m.pointsDebited = o.pointsDebited; m.pointsSettled = o.pointsSettled; }
+        });
+        S("yorkideOrders", adm);
+      }
+      window.dispatchEvent(new Event("yorkide:orders-updated"));
     }
   }
-  window.renderAdminEvents = renderEvents;
 
-  function presetDates() {
-    var s = new Date(); s.setMinutes(0, 0, 0); s.setHours(s.getHours() + 1);
-    var e = new Date(s.getTime() + 24 * 3600 * 1000);
-    if ($("evStart")) { $("evStart").value = toLocalInput(s); $("evEnd").value = toLocalInput(e); }
+
+  // ---------- Limit pwen pa kliyan (admin kapab chanje l) ----------
+  var DEFAULT_POINTS_LIMIT = 10000;
+  function limitOf(ev) {
+    if (ev && ev.maxPointsPerCustomer != null && ev.maxPointsPerCustomer !== "") return Number(ev.maxPointsPerCustomer) || 0; // 0 = san limit
+    var d = L.getItem("yorkidePointsLimitDefault");
+    return d === null ? DEFAULT_POINTS_LIMIT : (Number(d) || 0);
+  }
+  function pointsSpentInEvent(evId) {
+    var spent = 0;
+    J("yorkide_orders", []).forEach(function (o) {
+      if (o && o.eventId === evId && o.payMethod === "Points" && o.status !== "Rejetée") spent += Number(o.pointsUsed) || 0;
+    });
+    return spent;
+  }
+  function pointsRemaining(ev) {
+    var lim = limitOf(ev);
+    return lim > 0 ? Math.max(0, lim - pointsSpentInEvent(ev.id)) : Infinity;
   }
 
-  // ---------- Alerte admin : début / fin d'un événement ----------
-  function adminAlerts() {
-    var seen = J("yorkideAdminEventSeen", {}), changed = false;
-    YE.allEvents().forEach(function (ev) {
-      var st = YE.eventState(ev), s = seen[ev.id] || {};
+  // ---------- Stok ----------
+  // null = pwodwi pa swiv ; nonb = kantite ki rete
+  function stockOf(prod) {
+    if (!prod) return null;
+    // Le stock vient de Supabase (products.stock_qty), pas du navigateur
+    return prod.stockTracked ? Math.max(0, Number(prod.stock) || 0) : null;
+  }
+  function findProduct(id) {
+    var list = (typeof YORKIDE_PRODUCTS !== "undefined" && Array.isArray(YORKIDE_PRODUCTS)) ? YORKIDE_PRODUCTS : [];
+    for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) return list[i];
+    return null;
+  }
+  function checkStock(items) {
+    var need = {};
+    (items || []).forEach(function (it) { if (it && it.id != null) need[it.id] = (need[it.id] || 0) + (Number(it.qty) || 1); });
+    for (var id in need) {
+      var p = findProduct(id), st = p ? stockOf(p) : null;
+      if (st !== null && need[id] > st) return st <= 0 ? "« " + p.title + " » est épuisé." : "« " + p.title + " » : il ne reste que " + st + " en stock.";
+    }
+    return null;
+  }
+
+  // ---------- Achte pwodwi ak pwen (evènman "points_buy") ----------
+  function buyWithPoints(o) {
+    if (window.YorkideSync && window.YorkideSync.requireAccount && !window.YorkideSync.requireAccount()) return false;
+    var offer = pointsOffer(o.prod);
+    if (!offer) { popup("⏰", "Offre terminée", "Cet achat par points n'est plus disponible."); return false; }
+    var qty = Math.max(1, Number(o.qty) || 1);
+    var cost = offer.points * qty, bal = getPts();
+    var stockMsg = checkStock([{ id: o.prod.id, qty: qty }]);
+    if (stockMsg) { popup("📦", "Stock insuffisant", stockMsg); return false; }
+    var remaining = pointsRemaining(offer.event);
+    if (cost > remaining) {
+      popup("🚫", "Limite de points atteinte", "Cet événement limite les achats à " + limitOf(offer.event).toLocaleString("fr-FR") + " pts par client. Il vous reste " + remaining.toLocaleString("fr-FR") + " pts à dépenser.");
+      return false;
+    }
+    if (bal < cost) {
+      popup("🪙", "Points insuffisants", "Il faut " + cost + " pts. Votre solde : " + bal + " pts.");
+      return false;
+    }
+    if (!window.confirm("Payer " + cost + " pts pour « " + o.title + " » x" + qty + " ?\nIl vous restera " + (bal - cost) + " pts.")) return false;
+
+    var cur = currentUser() || {};
+    var ref = (window.YorkideSync && window.YorkideSync.newOrderRef) ? window.YorkideSync.newOrderRef() : "YK-" + Math.floor(10000000 + Math.random() * 90000000);
+    var nowIso = new Date().toISOString();
+    var rawFee = L.getItem("yorkideDeliveryFeeHtg"), fee = rawFee === null ? 100 : Number(rawFee); if (isNaN(fee)) fee = 100;
+    var unitValue = ptsToHtg(offer.points);
+    var rec = {
+      id: ref, code: ref, ref: ref, status: "En attente de validation",
+      date: "Aujourd'hui · En attente de validation", dateLabel: "Aujourd'hui · En attente de validation",
+      client: cur.name || "Client Yorkide", payMethod: "Points", paymentStatus: "paid_points",
+      expectedTotalHtg: fee, paymentTxId: "",
+      customerName: cur.name || "Client Yorkide", customerPhone: cur.phone || L.getItem("yorkideUserPhone") || "",
+      customerAddress: L.getItem("yorkideStreetAddress") || "", customerCountry: L.getItem("yorkideUserCountry") || "Haïti",
+      zone: L.getItem("yorkideDeliveryZone") || "", deliveryFeeHtg: fee,
+      couponCode: null, couponDiscountHtg: 0, pointsUsed: cost, pointsDiscountHtg: ptsToHtg(cost),
+      totalHtg: fee, eventId: offer.event.id, eventName: offer.event.name, noCashback: true, cashbackEligible: false,
+      items: [{ id: o.prod.id, title: o.title, priceHtg: unitValue, qty: qty, size: o.size || "", color: o.color || "", img: o.prod.img }],
+      createdAt: nowIso, updatedAt: nowIso
+    };
+    function finish() {
+      ["yorkide_orders", "yorkideOrders"].forEach(function (k) { var l = J(k, []); l.unshift(rec); S(k, l); });
+      var sales = J("yorkideSalesOrders", []);
+      sales.unshift({ product_title: o.title, quantity: qty, total_amount: ptsToHtg(cost), time_to_sell_hours: null, created_at: nowIso, order_ref: ref });
+      S("yorkideSalesOrders", sales);
+      if (window.YorkideTracker) window.YorkideTracker.trackEvent("purchase", { ref: ref, points: cost, event: offer.event.id });
+      window.dispatchEvent(new CustomEvent("yorkide:orders-updated", { detail: rec }));
+      popup("✅", "Commande enregistrée", cost + " pts réservés, débités à la validation. Frais de livraison (" + fmtHtg(fee) + ") à régler à la livraison.");
+      setTimeout(function () { location.href = "vous.html"; }, 2600);
+    }
+    if (sbOn && window.YorkideSync && window.YorkideSync.pushOrder) {
+      // Le SERVEUR vérifie le solde, la limite et l'événement, puis retire les points. Rien n'est débité côté navigateur.
+      window.YorkideSync.pushOrder(rec).then(function (r) {
+        if (!r || !r.ok) { popup("🚫", "Achat refusé", (r && r.error) || "Commande non enregistrée. Réessayez."); return; }
+        finish();
+      });
+      return true;
+    }
+    applyDelta(-cost, "Achat par points : " + o.title);   // mode local (sans Supabase)
+    finish();
+    return true;
+  }
+
+  // ---------- Tèm evènman ----------
+  var PRESETS = {
+    nouvel_an:    { label: "Nouvel An",       accent: "#d4a017", bg: "linear-gradient(90deg,#1e3a8a,#d4a017)", emoji: "🎆" },
+    noel:         { label: "Noël",            accent: "#c0392b", bg: "linear-gradient(90deg,#166534,#c0392b)", emoji: "🎄" },
+    carnaval:     { label: "Carnaval",        accent: "#9333ea", bg: "linear-gradient(90deg,#9333ea,#f97316,#16a34a)", emoji: "🎭" },
+    fete_meres:   { label: "Fête des mères",  accent: "#db2777", bg: "linear-gradient(90deg,#db2777,#f472b6)", emoji: "💐" },
+    drapeau:      { label: "Fête du drapeau", accent: "#1d4ed8", bg: "linear-gradient(90deg,#1d4ed8,#dc2626)", emoji: "🇭🇹" },
+    black_friday: { label: "Black Friday",    accent: "#111827", bg: "linear-gradient(90deg,#111827,#4b5563)", emoji: "🛍️" },
+    custom:       { label: "Personnalisé",    accent: "#1e3a8a", bg: null, emoji: "🎉" }
+  };
+  function themeOf(e) {
+    var p = PRESETS[(e.theme && e.theme.preset) || "custom"] || PRESETS.custom;
+    var accent = (e.theme && e.theme.accent) || p.accent;
+    return { accent: accent, bg: p.bg || ("linear-gradient(90deg," + accent + ",#0f172a)"), emoji: (e.theme && e.theme.emoji) || p.emoji };
+  }
+  function fmtDate(iso) {
+    var d = new Date(iso); if (isNaN(d)) return "";
+    return d.toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  }
+  function applyTheme() {
+    if (IS_ADMIN || !document.body) return;
+    var act = activeEvents();
+    var ev = act.filter(function (e) { return e.type === "discount"; })[0] || act[0];
+    var banner = document.getElementById("ykEventBanner"), deco = document.getElementById("ykEventDeco");
+    if (!ev) {
+      if (banner) banner.remove();
+      if (deco) deco.remove();
+      document.body.classList.remove("yk-event");
+      document.documentElement.style.removeProperty("--yk-event-accent");
+      return;
+    }
+    var t = themeOf(ev);
+    document.documentElement.style.setProperty("--yk-event-accent", t.accent);
+    document.body.classList.add("yk-event");
+    if (!document.getElementById("ykEventStyle")) {
+      var st = document.createElement("style"); st.id = "ykEventStyle";
+      st.textContent = "body.yk-event .btn-buy-now,body.yk-event .bubble-count{background:var(--yk-event-accent)!important;border-color:var(--yk-event-accent)!important}" +
+        "@keyframes ykFall{0%{transform:translateY(-8vh) rotate(0);opacity:0}10%{opacity:.9}100%{transform:translateY(105vh) rotate(360deg);opacity:0}}" +
+        "#ykEventDeco{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}#ykEventDeco span{position:absolute;top:-8vh;animation:ykFall linear infinite;font-size:20px}";
+      document.head.appendChild(st);
+    }
+    var line = esc(t.emoji) + " <strong>" + esc(ev.name) + "</strong>";
+    if (ev.type === "discount") line += " — -" + Number(ev.discountPercent) + " % sur toutes les commandes";
+    if (ev.type === "points_buy") line += " — achetez avec vos points";
+    if (ev.message) line += " · " + esc(ev.message);
+    line += " <small style=\"opacity:.9\">(jusqu'au " + esc(fmtDate(ev.end)) + ")</small>";
+    if (ev.type === "discount" && (ev.blockPointsEarn || ev.blockPointsUse)) line += " <small style=\"opacity:.9\">· points " + (ev.blockPointsEarn && ev.blockPointsUse ? "désactivés" : ev.blockPointsUse ? "non utilisables" : "non cumulés") + " ce jour</small>";
+    if (!banner) {
+      banner = document.createElement("div"); banner.id = "ykEventBanner";
+      document.body.insertBefore(banner, document.body.firstChild);
+    }
+    banner.style.cssText = "background:" + t.bg + ";color:#fff;text-align:center;font:600 13px/1.4 sans-serif;padding:8px 12px;position:relative;z-index:60";
+    banner.innerHTML = line;
+    if (!deco) {
+      deco = document.createElement("div"); deco.id = "ykEventDeco";
+      var h = ""; for (var i = 0; i < 9; i++) h += "<span style=\"left:" + (i * 11 + 3) + "%;animation-duration:" + (9 + (i % 4) * 3) + "s;animation-delay:" + (i * 1.1) + "s\">" + esc(t.emoji) + "</span>";
+      deco.innerHTML = h; document.body.appendChild(deco);
+    }
+  }
+
+  // ---------- Notifikasyon kòmansman / fen evènman (kliyan) ----------
+  function notifyEvents() {
+    if (IS_ADMIN) return;
+    var seen = J("yorkideEventsSeen", {}), changed = false;
+    allEvents().forEach(function (e) {
+      var st = eventState(e), s = seen[e.id] || {};
       if (st === "active" && !s.start) {
         s.start = 1; changed = true;
-        notify("🎉 Événement commencé", ev.name + " est maintenant actif sur le site.");
+        var d = e.type === "discount" ? "-" + Number(e.discountPercent) + " % sur toutes les commandes" : "achetez des produits avec vos points";
+        popup("🎉", e.name + " commence !", d + ". Jusqu'au " + fmtDate(e.end) + (e.message ? " — " + e.message : ""));
       } else if (st === "ended" && s.start && !s.end) {
         s.end = 1; changed = true;
-        notify("⏰ Événement terminé", ev.name + " est terminé.");
+        popup("⏰", e.name + " est terminé", "Merci d'avoir participé. À bientôt pour le prochain événement !");
       } else if (st === "ended" && !s.start) { s.start = 1; s.end = 1; changed = true; }
-      seen[ev.id] = s;
+      seen[e.id] = s;
     });
-    if (changed) { S("yorkideAdminEventSeen", seen); renderEvents(); }
-  }
-  function notify(title, body) {
-    toast(title + " — " + body);
-    try {
-      if ("Notification" in window) {
-        if (Notification.permission === "granted") new Notification(title, { body: body });
-        else if (Notification.permission === "default") Notification.requestPermission();
-      }
-    } catch (_) {}
+    if (changed) S("yorkideEventsSeen", seen);
   }
 
-  // ---------- Cadeau / message pour un compte précis ----------
-  function fillGiftTargets() {
-    var sel = $("giftTarget"); if (!sel) return;
-    var accs = J("yorkideAccounts", []), prev = sel.value;
-    sel.innerHTML = accs.map(function (a, i) {
-      return '<option value="' + esc(a.id || a.phone || i) + '">' + esc(a.name || "Sans nom") + " (" + esc(a.phone || "") + ") — " + (Number(a.points) || 0) + " pts</option>";
-    }).join("") || '<option value="">Aucun compte inscrit</option>';
-    if (prev) sel.value = prev;
+  // ---------- Mesaj / kado admin pou yon kont presi (oswa tout moun) ----------
+  function notifyScreenMessages() {
+    if (IS_ADMIN) return;
+    var msgs = J("yorkideScreenMessages", []), seen = J("yorkideMsgSeen", []);
+    if (!Array.isArray(msgs) || !msgs.length) return;
+    var acc = currentAccount(), changed = false;
+    msgs.slice().reverse().forEach(function (m) {
+      if (!m || m.is_active === false || seen.indexOf(m.id) >= 0) return;
+      var ok = false;
+      if (m.audience === "all") ok = true;
+      else if (m.audience === "guests") ok = !acc;
+      else if (m.audience === "members") ok = !!acc;
+      else if (m.audience === "specific_user") ok = !!acc && m.target_profile_id != null &&
+        (String(m.target_profile_id) === String(acc.id) || String(m.target_profile_id) === String(acc.phone));
+      if (!ok) return;
+      seen.push(m.id); changed = true;
+      popup("🎁", m.title || "Message Yorkide", (m.body_text || "") + (m.coupon_code ? " — Code : " + m.coupon_code : ""));
+    });
+    if (changed) S("yorkideMsgSeen", seen.slice(-200));
   }
-  window.handleSendGift = function (e) {
-    if (e && e.preventDefault) e.preventDefault();
-    var accs = J("yorkideAccounts", []), val = $("giftTarget").value, idx = -1;
-    accs.forEach(function (a, i) { if (String(a.id || a.phone || i) === String(val)) idx = i; });
-    if (idx < 0) return toast("Choisissez un compte");
-    var acc = accs[idx];
-    var pts = Math.floor(Number($("giftPoints").value) || 0);
-    var title = ($("giftTitle").value || "").trim(), body = ($("giftBody").value || "").trim();
-    var coupon = ($("giftCoupon").value || "").trim().toUpperCase();
-    if (!pts && !body && !coupon) return toast("Mettez des points, un message ou un code coupon");
-    if (pts) {
-      acc.points = Math.max(0, (Number(acc.points) || 0) + pts);
-      accs[idx] = acc; S("yorkideAccounts", accs);
-      var logs = J("yorkidePointLogs", []);
-      logs.unshift({ member: acc.name, delta: pts, reason: "Cadeau admin" + (title ? " : " + title : ""), created_at: new Date().toISOString() });
-      S("yorkidePointLogs", logs.slice(0, 50));
-      var cur = J("yorkideCurrentUser", null);
-      if (cur && cur.phone === acc.phone) { cur.points = acc.points; S("yorkideCurrentUser", cur); }
-    }
-    // Le message s'affiche seulement chez ce compte (le client reçoit aussi « +X points » via la synchro)
-    var text = body || (pts > 0 ? "Vous recevez un cadeau de " + pts + " points (≈ " + YE.fmtHtg(YE.ptsToHtg(pts)) + ")." : "");
-    if (body || coupon || title) {
-      var msgs = J("yorkideScreenMessages", []);
-      msgs.unshift({
-        id: "msg_" + Date.now(), title: title || (pts > 0 ? "Un cadeau pour vous !" : "Message de Yorkide"), body_text: text || "Message de Yorkide",
-        image_url: null, coupon_code: coupon || null, audience: "specific_user", target_profile_id: String(acc.id || acc.phone),
-        is_active: true, created_at: new Date().toISOString()
+
+  // ---------- Sync Supabase (opsyonèl) : evènman admin -> tout kliyan ----------
+
+  // ---------- Kontak kliyan pou notifikasyon WhatsApp / SMS / push (sèvè Supabase) ----------
+  function b64ToU8(b64) {
+    var pad = "=".repeat((4 - b64.length % 4) % 4), raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+    var out = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i); return out;
+  }
+  function getPushSub() {
+    var key = window.YORKIDE_PUSH && window.YORKIDE_PUSH.vapidPublicKey;
+    if (!key || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return Promise.resolve(null);
+    return navigator.serviceWorker.register("sw.js").then(function (reg) {
+      if (Notification.permission !== "granted") return null;
+      return reg.pushManager.getSubscription().then(function (sub) {
+        return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(key) });
       });
-      S("yorkideScreenMessages", msgs);
-    }
-    if ($("giftWa").checked) {
-      var d = String(acc.phone || "").replace(/\D/g, "");
-      if (d.length === 8) d = "509" + d;
-      if (d.length >= 10) {
-        var waText = (title ? title + "\n" : "") + (text || "") + (coupon ? "\nCode : " + coupon : "");
-        window.open("https://wa.me/" + d + "?text=" + encodeURIComponent(waText), "_blank");
-      } else toast("Numéro invalide pour WhatsApp");
-    }
-    $("giftForm").reset(); fillGiftTargets();
-    if (window.renderMembersList) window.renderMembersList();
-    if (window.renderPointLogs) window.renderPointLogs();
-    toast("Envoyé à " + (acc.name || acc.phone) + (pts ? " (" + (pts > 0 ? "+" : "") + pts + " pts)" : ""));
-  };
-
-  // ---------- Branchement ----------
-  var origSwitch = window.switchAdminTab;
-  window.switchAdminTab = function (id, btn) {
-    if (origSwitch) origSwitch(id, btn);
-    if (id === "tab-events") { renderEvents(); renderProductPicker(); }
-    if (id === "tab-members") fillGiftTargets();
-  };
-
-  function init() {
-    var dl = L.getItem("yorkidePointsLimitDefault"), dv = dl === null ? YE.DEFAULT_POINTS_LIMIT : Number(dl) || 0;
-    if ($("evDefaultLimit")) { $("evDefaultLimit").value = dv; $("evMaxPts").value = dv; }
-    window.evTypeChanged(); presetDates(); renderProductPicker(); renderEvents(); fillGiftTargets();
-    adminAlerts(); setInterval(adminAlerts, 15000);
+    }).then(function (sub) { return sub ? sub.toJSON() : null; }).catch(function () { return null; });
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+  function registerContact(force) {
+    if (!sbOn || IS_ADMIN) return;
+    var cur = currentUser(); if (!cur || !cur.phone) return;
+    var day = new Date().toISOString().slice(0, 10), mark = cur.phone + "|" + day + "|" + ("Notification" in window ? Notification.permission : "na");
+    if (!force && L.getItem("yorkideContactSent") === mark) return;
+    if (!window.YorkideAuth || !window.YorkideAuth.isLoggedIn()) return;
+    getPushSub().then(function (sub) {
+      return window.YorkideAuth.rpc("register_contact", { p_phone: cur.phone, p_name: cur.name || null, p_sub: sub, p_opt_in: L.getItem("yorkideNotifOptOut") !== "1" });
+    }).then(function (r) { if (r && r.ok) L.setItem("yorkideContactSent", mark); }).catch(function () {});
+  }
+  // Demann pèmisyon notifikasyon apre yon premye klik (navigatè a egzije yon jès)
+  function askPushOnce() {
+    if (IS_ADMIN || !window.YORKIDE_PUSH || !window.YORKIDE_PUSH.vapidPublicKey || !("Notification" in window)) return;
+    if (Notification.permission !== "default" || L.getItem("yorkidePushAsked") === "1") return;
+    document.addEventListener("click", function once() {
+      document.removeEventListener("click", once, true);
+      if (!currentUser()) return;
+      L.setItem("yorkidePushAsked", "1");
+      Notification.requestPermission().then(function () { registerContact(true); });
+    }, true);
+  }
+
+  var remoteBusy = false;
+  function pullRemoteEvents() {
+    if (!sbOn || IS_ADMIN || remoteBusy) return;
+    remoteBusy = true;
+    fetch(sb.url + "/rest/v1/site_events?select=data", { headers: { apikey: sb.anonKey, Authorization: "Bearer " + sb.anonKey } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (rows) {
+        if (!Array.isArray(rows)) return;
+        var list = rows.map(function (r) { return r.data; }).filter(Boolean);
+        if (JSON.stringify(list) !== JSON.stringify(allEvents())) { S("yorkideEvents", list); runAll(); }
+      }).catch(function () {}).then(function () { remoteBusy = false; });
+  }
+
+  function runAll() {
+    applyTheme(); notifyEvents(); notifyScreenMessages(); processOrderPoints(); registerContact(false);
+  }
+
+  window.YorkideEvents = {
+    POINT_VALUE_HTG: POINT_VALUE_HTG, CASHBACK_RATE: CASHBACK_RATE, PRESETS: PRESETS, HTG_PER_USD: HTG_PER_USD,
+    ptsToHtg: ptsToHtg, htgToPts: htgToPts, fmtHtg: fmtHtg,
+    allEvents: allEvents, eventState: eventState, activeEvents: activeEvents,
+    discountEvent: discountEvent, discountFor: discountFor,
+    pointsUseBlocked: pointsUseBlocked, pointsEarnBlocked: pointsEarnBlocked,
+    pointsOffer: pointsOffer, buyWithPoints: buyWithPoints,
+    limitOf: limitOf, pointsRemaining: pointsRemaining, pointsSpentInEvent: pointsSpentInEvent,
+    stockOf: stockOf, checkStock: checkStock, findProduct: findProduct, DEFAULT_POINTS_LIMIT: DEFAULT_POINTS_LIMIT,
+    getPoints: getPts, applyDelta: applyDelta, themeOf: themeOf, fmtDate: fmtDate, refresh: runAll
+  };
+
+  if (IS_ADMIN) return;
+  function start() { runAll(); pullRemoteEvents(); askPushOnce(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+  setInterval(function () { if (document.visibilityState === "visible") { runAll(); pullRemoteEvents(); } }, 20000);
+  window.addEventListener("storage", runAll);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") runAll(); });
 })();
