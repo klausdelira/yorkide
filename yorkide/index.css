@@ -648,7 +648,7 @@ html body#yk-home{--navy:#16133A;--gold:#D4AF37;--gold2:#FACC15;--bg:#F8FAFC;--s
 #yk-home .search-pill{background:#fff!important;border:1px solid var(--gold)!important;border-radius:999px}
 #yk-home .search-pill input{color:var(--slate)!important;background:transparent!important}
 #yk-home .search-pill input::placeholder{color:#64748B}
-#yk-home .search-cam-btn{background:none!important;border:0!important;color:var(--slate)!important;box-shadow:none!important}
+#yk-home .search-cam-btn{background:none!important;border:0!important;color:#B8902F!important;box-shadow:none!important}
 #yk-home .search-go-btn{background:var(--navy)!important;color:var(--gold)!important;border:1px solid var(--gold)!important;border-radius:999px!important}
 #yk-home .main-cat-tabs{background:var(--navy)!important;border:0!important;border-bottom:2px solid var(--gold)!important;margin:0!important;padding:6px 10px 10px!important;gap:8px}
 #yk-home .main-cat-tab{background:transparent!important;color:var(--bg)!important;border:1px solid var(--gold)!important;border-radius:999px!important;padding:5px 13px!important;box-shadow:none!important}
@@ -673,3 +673,5 @@ html body#yk-home{--navy:#16133A;--gold:#D4AF37;--gold2:#FACC15;--bg:#F8FAFC;--s
 #yk-home .bottom-nav .nav-item,#yk-home .bottom-nav .nav-item :is(i,span,svg){color:var(--bg)!important}
 #yk-home .bottom-nav .nav-item.active,#yk-home .bottom-nav .nav-item.active :is(i,span){color:var(--gold)!important}
 #yk-home .bottom-nav .cart-badge{background:var(--gold2)!important;color:var(--navy)!important}
+#yk-home .search-cam-btn i{color:#B8902F!important}
+#yk-home .top-header{margin-bottom:0!important;padding-bottom:8px!important}
