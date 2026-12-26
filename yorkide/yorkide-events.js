@@ -1,6 +1,6 @@
 // =========================================================
 // YORKIDE — yorkide-events.js
-// Pwen, cashback 3 % an pwen, evènman admin
+// Règ pwen/koupon, cashback 2 % / 1 % / 0,5 % / 0, evènman admin
 // (rediksyon, achte ak pwen), tèm evènman, mesaj/kado pou yon kont.
 // Chaje APRÈ yorkide-sync.js sou chak paj kliyan (ak sou admin.html pou helper yo).
 // =========================================================
@@ -11,12 +11,71 @@
   var IS_ADMIN = /admin\.html$/.test(location.pathname);
 
   var POINT_VALUE_HTG = 0.25;
-  var CASHBACK_RATE = 0.03;    // 3 % an pwen sou chak acha
+  var CASHBACK_RATE = 0.02;    // to maksimòm (san koupon, san pwen) — gade tauxCashback()
   var HTG_PER_USD = (window.YORKIDE_RATE || 132);
   var CASHBACK_OK_STATUS = ["Validée", "En préparation", "En livraison", "Livré"];
 
   var sb = window.YORKIDE_SUPABASE || {};
   var sbOn = Boolean(sb.url && sb.anonKey);
+
+  // ---------- RÈG PWEN & KOUPON (yon sèl kote pou tout sit la) ----------
+  // Admin lan ka chanje valè yo nan yorkide-config.js : window.YORKIDE_REGLES = { couponPanierMinHtg: 15000 }
+  var REGLES = Object.assign({
+    couponPanierMinHtg: 8000,   // panye minimòm pou yon koupon
+    couponPlafondHtg: 0,        // plafon koupon an HTG (0 = okenn lòt plafon pase 15 %)
+    couponPctMin: 5, couponPctMax: 15,
+    ptsSansCoupon: [10, 15],    // % sou subtotal_produits
+    ptsAvecCoupon: [3, 5],
+    baseFournisseurPct: 20
+  }, window.YORKIDE_REGLES || {});
+  function prixUnite(it) { return Number(it.priceHtg) || Math.round((Number(it.priceUsd) || 0) * HTG_PER_USD); }
+  function totalProduits(items) { return (items || []).reduce(function (s, it) { return s + prixUnite(it) * Math.max(1, Number(it.qty) || 1); }, 0); }
+  // Atik an gwo pa resevwa ni koupon ni pwen
+  function baseEligible(items) { return totalProduits((items || []).filter(function (it) { return it.discount !== "GROS"; })); }
+  function couponMinimum(c) { return Math.max(Number(REGLES.couponPanierMinHtg) || 0, Number(c && (c.minSubtotalHtg != null ? c.minSubtotalHtg : c.min_subtotal_htg)) || 0); }
+  function couponRemise(base, c) {
+    if (!c || base <= 0 || base < couponMinimum(c)) return 0;
+    var v = Number(c.discount_value) || 0, r = 0;
+    if (c.discountHtg !== undefined) r = Number(c.discountHtg) || 0;
+    else if (c.discount_type === "percent") r = Math.round(base * Math.min(v, REGLES.couponPctMax) / 100);
+    else if (c.discount_type === "fixed_htg") r = v;
+    else if (c.discount_type === "fixed_usd") r = Math.round(v * HTG_PER_USD);
+    var plafond = Math.floor(base * REGLES.couponPctMax / 100);
+    if (REGLES.couponPlafondHtg > 0) plafond = Math.min(plafond, REGLES.couponPlafondHtg);
+    return Math.max(0, Math.min(r, plafond));
+  }
+  function bornesPoints(avecCoupon) { return avecCoupon ? REGLES.ptsAvecCoupon : REGLES.ptsSansCoupon; }
+  // pct = % sou subtotal_produits (JAMÈ sou balans pwen kliyan an)
+  function pointsRemise(base, pct, solde, resteAPayer) {
+    var b = bornesPoints(false), a = bornesPoints(true);
+    var p = Math.min(Math.max(Number(pct) || 0, 0), Math.max(a[1], b[1]));
+    var htg = Math.max(0, Math.min(Math.floor(base * p / 100), resteAPayer));
+    var points = Math.max(0, Math.min(Math.floor(Number(solde) || 0), Math.floor(htg / POINT_VALUE_HTG)));
+    return { points: points, htg: points * POINT_VALUE_HTG };
+  }
+  function tauxCashback(avecCoupon, avecPoints) {
+    if (avecCoupon && avecPoints) return 0;
+    if (avecCoupon) return 0.01;
+    if (avecPoints) return 0.005;
+    return 0.02;
+  }
+  function pointsCashback(base, avecCoupon, avecPoints) { return Math.floor(base * tauxCashback(avecCoupon, avecPoints) / POINT_VALUE_HTG + 1e-9); }
+  // Mòd lokal : pwen kòmand ki poko valide yo pa ka sèvi de fwa (men yo pa debite toujou)
+  function pointsReserves() {
+    if (sbOn) return 0;
+    var l = J("yorkide_orders", []), adm = J("yorkideOrders", []), st = {};
+    (Array.isArray(adm) ? adm : []).forEach(function (o) { if (o) st[String(o.id || o.ref)] = o.status; });
+    return (Array.isArray(l) ? l : []).reduce(function (s, o) {
+      if (!o || !o.debitOnValidation || o.pointsDebited) return s;
+      var x = st[String(o.id || o.ref)] || o.status;
+      return (x === "Rejetée" || x === "Annulée") ? s : s + (Number(o.pointsUsed) || 0);
+    }, 0);
+  }
+  window.YKRegles = {
+    config: REGLES, POINT_HTG: POINT_VALUE_HTG, totalProduits: totalProduits, baseEligible: baseEligible,
+    couponMinimum: couponMinimum, couponRemise: couponRemise, bornesPoints: bornesPoints, pointsRemise: pointsRemise,
+    tauxCashback: tauxCashback, pointsCashback: pointsCashback, pointsReserves: pointsReserves
+  };
 
   function J(k, d) { try { var v = JSON.parse(L.getItem(k)); return v == null ? d : v; } catch (_) { return d; } }
   function S(k, v) { try { L.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -114,9 +173,9 @@
     if (window.YorkideSync && window.YorkideSync.popup) window.YorkideSync.popup(icon, title, text);
   }
 
-  // ---------- Cashback 5 % an pwen (kredite lè admin valide kòmand lan) ----------
+  // ---------- Règleman pwen lè admin valide kòmand lan (mòd lokal sèlman) ----------
   function processOrderPoints() {
-    if (IS_ADMIN || sbOn) return;   // avec Supabase : cashback et remboursement sont faits par le SERVEUR
+    if (IS_ADMIN || sbOn) return;   // avec Supabase : le règlement doit être fait par le SERVEUR (SQL)
     var cust = J("yorkide_orders", []), adm = J("yorkideOrders", []);
     if (!Array.isArray(cust)) return;
     var admBy = {};
@@ -126,20 +185,32 @@
       if (!o) return;
       var a = admBy[String(o.id || o.ref)];
       var st = (a && a.status) || o.status;
-      // Ranbouse pwen si kòmand lan rejte (kòmand "Points" oswa lòt)
-      if (st === "Rejetée" && o.pointsUsed > 0 && !o.pointsRefunded) {
-        o.pointsRefunded = true; changed = true;
-        applyDelta(o.pointsUsed, "Remboursement commande " + (o.ref || o.id));
-        popup("↩️", "Points remboursés", o.pointsUsed + " points ont été rendus à votre compte.");
+      var used = Number(o.pointsUsed) || 0, byPoints = o.payMethod === "Points";
+      if (st === "Rejetée" || st === "Annulée") {
+        // Ranbouse sèlman sa ki te debite vre
+        if (used > 0 && (!o.debitOnValidation || o.pointsDebited) && !o.pointsRefunded) {
+          o.pointsRefunded = true; changed = true;
+          applyDelta(used, "Remboursement commande " + (o.ref || o.id));
+          popup("↩️", "Points remboursés", used + " points ont été rendus à votre compte.");
+        }
+        if (o.cashbackCredited && o.cashbackPoints > 0 && !o.cashbackReversed) {
+          o.cashbackReversed = true; changed = true;
+          applyDelta(-o.cashbackPoints, "Annulation cashback " + (o.ref || o.id));
+        }
+        return;
       }
-      // Cashback
-      if (o.cashbackEligible && !o.noCashback && !o.cashbackCredited && CASHBACK_OK_STATUS.indexOf(st) >= 0) {
-        var base = Math.max(0, (Number(o.totalHtg) || 0) - (Number(o.deliveryFeeHtg) || 0));
-        var pts = Math.floor(base * CASHBACK_RATE / POINT_VALUE_HTG);
-        o.cashbackCredited = true; o.cashbackPoints = pts; changed = true;
+      if (byPoints || o.pointsSettled || CASHBACK_OK_STATUS.indexOf(st) < 0) return;
+      o.pointsSettled = true; changed = true;   // lock : yon sèl fwa
+      if (o.debitOnValidation && !o.pointsDebited && used > 0) {
+        o.pointsDebited = true;
+        applyDelta(-used, "Points utilisés commande " + (o.ref || o.id));
+      }
+      if (o.cashbackEligible && !o.noCashback && !o.cashbackCredited) {
+        var pts = pointsCashback(baseEligible(o.items), Boolean(o.couponCode), used > 0);
+        o.cashbackCredited = true; o.cashbackPoints = pts;
         if (pts > 0) {
-          applyDelta(pts, "Cashback 5% commande " + (o.ref || o.id));
-          popup("🪙", "+" + pts + " points offerts !", "3 % de votre achat vous est rendu en points.");
+          applyDelta(pts, "Cashback commande " + (o.ref || o.id));
+          popup("🪙", "+" + pts + " points offerts !", "Vos points fidélité sont crédités.");
         }
       }
     });
@@ -149,7 +220,7 @@
       if (Array.isArray(adm)) {
         adm.forEach(function (m) {
           var o = m && flags[String(m.id || m.ref)];
-          if (o) { m.cashbackCredited = o.cashbackCredited; m.cashbackPoints = o.cashbackPoints; m.pointsRefunded = o.pointsRefunded; }
+          if (o) { m.cashbackCredited = o.cashbackCredited; m.cashbackPoints = o.cashbackPoints; m.pointsRefunded = o.pointsRefunded; m.pointsDebited = o.pointsDebited; m.pointsSettled = o.pointsSettled; }
         });
         S("yorkideOrders", adm);
       }
