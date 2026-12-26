@@ -289,7 +289,8 @@
               </div>
               <div class="f-group">
                 <label for="cpValue">Valeur *</label>
-                <input type="number" id="cpValue" step="0.01" min="1" placeholder="15" required>
+                <input type="number" id="cpValue" step="0.01" min="1" placeholder="10" required>
+                <small>Coupon de panier : 5 % à 15 %. Un montant fixe est limité à 15 % du panier.</small>
               </div>
               <div class="f-group">
                 <label for="cpMaxUses">Utilisations max</label>
@@ -382,7 +383,7 @@
                 <input type="number" id="evPercent" min="1" max="90" value="30">
               </div>
               <div class="f-group">
-                <label><input type="checkbox" id="evBlockEarn" checked> Ne pas donner de points (cashback 3 %) sur les commandes de cet événement</label>
+                <label><input type="checkbox" id="evBlockEarn" checked> Ne pas donner de points (cashback) sur les commandes de cet événement</label>
               </div>
               <div class="f-group">
                 <label><input type="checkbox" id="evBlockUse" checked> Désactiver l'utilisation des points pendant l'événement</label>
