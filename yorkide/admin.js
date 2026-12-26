@@ -923,7 +923,7 @@
     const ev = o.eventId && window.YorkideEvents ? window.YorkideEvents.allEvents().find((e) => String(e.id) === String(o.eventId)) : null;
     const noEarn = byPoints || Boolean(ev && ev.blockPointsEarn);
     const rate = noEarn ? 0 : R.tauxCashback(hasCoupon, o.pointsUsed > 0);
-    const cashback = noEarn ? 0 : R.pointsCashback(base, hasCoupon, o.pointsUsed > 0);
+    const cashback = noEarn ? 0 : R.pointsCashback(total, hasCoupon, o.pointsUsed > 0);
     const pct = (discount / total) * 100;
     const cashPct = (cashback * R.POINT_HTG / total) * 100;
     const warnings = [];
@@ -1045,7 +1045,13 @@
         body: JSON.stringify(patch.remote)
       });
       const rows = res.ok ? await res.json() : [];
-      if (!res.ok || !rows.length) { showToast("Modification refusée : ce compte n'a pas le rôle admin"); return false; }
+      if (!res.ok || !rows.length) {
+        const why = res.ok ? "" : String((await res.json().catch(() => ({}))).message || "");
+        showToast(why.includes("commande_rejetee_definitive") ? "Commande rejetée : elle ne peut plus être réouverte"
+          : why.includes("insufficient_points") ? "Le client n'a plus assez de points : refusez la commande"
+          : "Modification refusée : ce compte n'a pas le rôle admin");
+        return false;
+      }
       await loadRemoteOrders();
       return true;
     }
@@ -1067,6 +1073,8 @@
     const o = currentOrders().find((x) => x.code === code);
     if (o && newStatus === "Validée" && !isSettled(o.status) &&
         !confirm(`Valider la commande ${code} ?\n\n${controlLines(o).join("\n")}`)) { window.renderAdminOrders(); return; }
+    if (o && o.status === "Rejetée") { showToast("Commande rejetée : elle ne peut plus être réouverte"); window.renderAdminOrders(); return; }
+    if (newStatus === "Rejetée" && !confirm(`Annuler / refuser la commande ${code} ? C'est définitif : points rendus, cashback retiré.`)) { window.renderAdminOrders(); return; }
     validating.add(code);
     try {
       if (await patchOrder(code, { remote: { status: newStatus }, local: { status: newStatus } })) {
