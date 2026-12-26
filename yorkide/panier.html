@@ -65,9 +65,7 @@
             <button type="button" class="btn-navy" onclick="applyCouponCode()">Appliquer</button>
             <button type="button" class="btn-light" onclick="clearCouponCode()">Retirer</button>
           </div>
-          <small class="helper-note" id="couponFeedback">
-            Coupons : 5 % à 15 % sur le panier, à partir d'un montant minimum de produits.
-          </small>
+          <small class="helper-note" id="couponFeedback"></small>
         </section>
 
         <!-- POINTS : plafond en % du prix des produits (3-5% avec coupon / 10-15% sans) -->
@@ -77,9 +75,6 @@
             <span class="pts-pill" id="availablePointsBadge">0 pts</span>
           </div>
 
-          <p class="helper-note" id="pointsRuleText">
-            1 point = 0,25 HTG. Les points couvrent au maximum 10 % à 15 % du prix des produits, ou 3 % à 5 % avec un coupon.
-          </p>
 
           <div class="points-controls">
             <label class="toggle-check">
@@ -89,7 +84,7 @@
 
             <div class="slider-box">
               <label for="pointsPercentRange">
-                Plafond (% du prix des produits) : <strong id="pointsPercentLabel">10%</strong>
+                Quantité de points à utiliser <strong id="pointsPercentLabel" hidden>10%</strong>
               </label>
               <input type="range" id="pointsPercentRange" min="10" max="15" value="10" oninput="onPointsRangeChange()">
             </div>
@@ -109,7 +104,7 @@
             <strong id="sumCouponDiscount">-0 HTG</strong>
           </div>
           <div class="sum-line discount">
-            <span>Réduction points (<span id="sumPointsUsed">0 pts</span>)</span>
+            <span>Réduction points<span id="sumPointsUsed" hidden></span></span>
             <strong id="sumPointsDiscount">-0 HTG</strong>
           </div>
           <div class="sum-line">
