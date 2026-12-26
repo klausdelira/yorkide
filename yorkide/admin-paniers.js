@@ -126,7 +126,7 @@
     if (!c.user_id) box.appendChild(el("small", null, "Visiteur sans compte : il verra le message ; la remise ne sera utilisable qu'après connexion sur ce même téléphone."));
     send.onclick = function () {
       var text = msg.value.trim(), t = type.value, v = Number(value.value), n = Math.min(60, Math.max(1, Number(days.value) || 3));
-      if (t && !(v > 0 && (t !== "percent" || v <= 90))) return say("Valeur de remise invalide (pourcentage : 1 à 90).");
+      if (t && !(v > 0 && (t !== "percent" || (v >= 5 && v <= 15)))) return say("Valeur de remise invalide (pourcentage : 5 à 15).");
       if (!t && !text) return say("Écrivez un message ou choisissez une remise.");
       if (t && !confirm("Créer une remise de " + v + (t === "percent" ? " %" : " HTG") + " pour ce client ?")) return;
       send.disabled = true; say("Envoi…");
