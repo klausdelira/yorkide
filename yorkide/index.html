@@ -6,7 +6,7 @@
   <title>Yorkide — Boutique en ligne en Haïti | Sandales, parfums, mode</title>
   <meta name="description" content="Yorkide, boutique en ligne en Haïti : chaussures, parfums, mode et accessoires. Paiement MonCash, Natcash ou commande par WhatsApp, livraison locale rapide et tirage chaque samedi." />
   <meta name="robots" content="index, follow" />
-  <meta name="theme-color" content="#09090B" />
+  <meta name="theme-color" content="#16133A" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="tracker-popup.css">
 <link rel="stylesheet" href="yk-pro.css">
 </head>
-<body>
+<body id="yk-home">
 
   <!-- EN-TÊTE: LOGO ROND og-image.jpg + CLOCHE NOTIFICATION + RECHERCHE -->
   <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Yorkide, boutique en ligne en Haïti</h1>
@@ -39,9 +39,9 @@
       </div>
 
       <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
-      <a href="coffret-cadeau.html" title="Coffret cadeau" aria-label="Coffret cadeau" style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:#09090b;color:#facc15;border:1px solid #facc15;text-decoration:none;font-size:18px;flex:none">🎁</a>
-      <button type="button" class="notif-bell-btn" id="notifBellBtn" title="Activer les notifications" aria-label="Activer les notifications">
-        <span aria-hidden="true">🔔</span>
+      <a href="coffret-cadeau.html" class="yk-hbtn" title="Coffret cadeau" aria-label="Coffret cadeau"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><path fill="#DC2626" d="M9 20h30v23H9z"/><path fill="#D4AF37" d="M6 15h36v8H6zM21 15h6v28h-6z"/><path fill="none" stroke="#FACC15" stroke-width="3" d="M24 15C10 2 9 15 24 15C39 15 38 2 24 15"/><path fill="#FACC15" d="M41 2l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg></a>
+      <button type="button" class="notif-bell-btn yk-hbtn" id="notifBellBtn" title="Activer les notifications" aria-label="Activer les notifications">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.4-2H9.600a2.500 2.500 0 0 0 2.400 2zM19 16V11a7 7 0 0 0-5.500-6.800V3a1.500 1.500 0 0 0-3 0v1.200A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg>
         <span class="notif-dot" id="notifDot"></span>
       </button>
       </div>
@@ -90,7 +90,7 @@
       <span>Accueil</span>
     </a>
     <a href="categories.html" class="nav-item">
-      <span aria-hidden="true">▦</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/></svg>
       <span>Catégories</span>
     </a>
     <a href="panier.html" class="nav-item">
