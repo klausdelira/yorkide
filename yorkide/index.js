@@ -204,6 +204,32 @@
     strip.innerHTML = allChip + subChips;
   }
 
+  // Tri : prix, nouveautés, popularité (= nombre d'avis clients)
+  function ykSortBar(grid, term) {
+    window.ykTerm = term;
+    if (document.getElementById("ykSort")) return;
+    const sel = document.createElement("select");
+    sel.id = "ykSort";
+    sel.setAttribute("aria-label", "Trier les produits");
+    sel.style.cssText = "display:block;margin:8px 8px 0 auto;padding:6px 10px;border-radius:999px;border:1px solid #D4AF37;background:#fff;color:#16133A";
+    [["", "Trier"], ["asc", "Prix croissant"], ["desc", "Prix décroissant"], ["new", "Nouveautés"], ["pop", "Popularité (avis)"]].forEach(([v, t]) => sel.add(new Option(t, v)));
+    sel.onchange = () => {
+      window.ykSort = sel.value;
+      renderProducts(window.ykTerm);
+      const sb = window.YORKIDE_SUPABASE || {};
+      if (sel.value !== "pop" || window.ykPop || !sb || !sb.url) return;
+      fetch(sb.url + "/rest/v1/reviews?select=product_sku&limit=1000", { headers: { apikey: sb.anonKey } })
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((rows) => {
+          window.ykPop = {};
+          rows.forEach((x) => { window.ykPop[x.product_sku] = (window.ykPop[x.product_sku] || 0) + 1; });
+          renderProducts(window.ykTerm);
+        })
+        .catch(() => {});
+    };
+    grid.before(sel);
+  }
+
   function renderProducts(searchTerm = "") {
     const grid = document.getElementById("productsGrid");
     if (!grid) return;
@@ -226,6 +252,16 @@
       grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:24px;color:#64748b;font-size:13px;">Aucun produit trouvé.</div>`;
       return;
     }
+
+    ykSortBar(grid, searchTerm);
+    const mode = window.ykSort || "";
+    const price = (p) => Number(isWholesale ? getFirstWholesaleTier(p).unitUsd : p.priceUsd) || 0;
+    const date = (p) => Date.parse(p.createdAt || p.created_at || "") || 0;
+    const pop = window.ykPop || {};
+    if (mode === "asc") filtered.sort((x, y) => price(x) - price(y));
+    if (mode === "desc") filtered.sort((x, y) => price(y) - price(x));
+    if (mode === "new") filtered.sort((x, y) => date(y) - date(x) || products.indexOf(y) - products.indexOf(x));
+    if (mode === "pop") filtered.sort((x, y) => (pop[y.id] || 0) - (pop[x.id] || 0));
 
     grid.innerHTML = filtered
       .map((p) => {
