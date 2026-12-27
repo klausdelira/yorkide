@@ -18,6 +18,24 @@
     ["other", "Lòt chaj (pou tout lòt la)"],
     ["pack", "Anbalaj / kado (pa inite)"]
   ];
+  // ---------- 4 palèt maj (% sou landed_cost) ----------
+  // target/floor = valè chaje otomatikman ; range = sa paj la montre
+  var MIN_FLOOR = 10;   // planche absoli : override manyèl pa ka desann anba l
+  var PALETTES = {
+    A: { name: "Palèt A — Pwofil wo", target: 45, floor: 25, range: "maj sib 45–60 %, planche 25–30 %", keys: ["beaute", "parfum", "hygiene", "bijou", "montre", "cheveux", "perruque"] },
+    B: { name: "Palèt B — Mwayen / tekstil", target: 35, floor: 20, range: "maj sib 35–50 %, planche 20–25 %", keys: ["mode homme", "mode femme", "enfant", "bebe", "maison", "literie"] },
+    C: { name: "Palèt C — Volim / teknik", target: 25, floor: 12, range: "maj sib 25–35 %, planche 12–15 %", keys: ["electronique", "outil", "quincaillerie"] },
+    D: { name: "Palèt D — Angros / B2B", target: 15, floor: 10, range: "maj sib 15–25 %, planche absoli 10 %, san koupon" }
+  };
+  var FALLBACK = "B";   // kategori ki pa matche okenn palèt
+  var appliedCategory = null;
+  function norm(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  function paletteFor(category) {
+    var c = norm(category);
+    var found = ["A", "B", "C"].filter(function (k) { return PALETTES[k].keys.some(function (w) { return c.indexOf(w) >= 0; }); })[0];
+    return { id: found || FALLBACK, matched: Boolean(found) };
+  }
+
   var pending = null;      // fèy pou anrejistre apre piblikasyon reyisi
   var blockedByUs = false;
   var state = null;        // dènye kalkil
@@ -50,11 +68,13 @@
     '<div class="ykc-field"><label for="ykc_fxdate">Dat revizyon to a</label><input type="date" id="ykc_fxdate" value="' + today() + '"></div>' +
     field("ykc_shrink", "Pèt / kase / vòl (%)", 3) +
     field("ykc_fee", "Frè MonCash / NatCash / tranzaksyon (%)", 3) +
-    field("ykc_disc", "Koupon / rabè maksimòm (%)", 20) +
-    field("ykc_m_b2c", "Maj sib Boutique B2C (%)", 40) +
-    field("ykc_m_b2b", "Maj sib Gros B2B (%)", 20) +
+    field("ykc_disc", "Koupon / rabè maksimòm (%)", 15) +
+    field("ykc_m_b2c", "Maj sib Boutique B2C (%)", 35) +
+    field("ykc_floor", "Planche Boutique apre rabè (%) — min. 10", 20) +
+    field("ykc_m_b2b", "Maj sib Gros B2B (%) — Palèt D", 15) +
     field("ykc_fixed", "Chaj fiks pa mwa (HTG)", "") +
     '</div>' +
+    '<p class="ykc-help" id="ykcPalette"></p>' +
     '<div id="ykcResult"></div>' +
     '<div class="ykc-actions"><button type="button" class="btn-secondary" id="ykcSave">Anrejistre fèy la</button></div>' +
     '<div id="ykcHistory"></div>';
@@ -68,6 +88,22 @@
   var buttons = form.querySelector(".form-btns");
   form.insertBefore(banner, buttons);
   var publishBtn = form.querySelector('button[type="submit"]');
+
+  // Lè kategori a chanje : chaje palèt la (override manyèl la rete jiskaske kategori a chanje)
+  function syncPalette(force) {
+    var category = ($("pCategory") && $("pCategory").value) || "";
+    var p = paletteFor(category), pal = PALETTES[p.id];
+    if (force || category !== appliedCategory) {
+      appliedCategory = category;
+      $("ykc_m_b2c").value = pal.target;
+      $("ykc_floor").value = pal.floor;
+      $("ykc_m_b2b").value = PALETTES.D.target;
+    }
+    var manual = Number($("ykc_m_b2c").value) !== pal.target || Number($("ykc_floor").value) !== pal.floor;
+    $("ykcPalette").textContent = (p.matched ? pal.name : (category ? "Kategori « " + category + " » pa matche" : "Poko gen kategori") + " : " + pal.name + " pa defo") +
+      " (" + pal.range + ")" + (manual ? " · ✏️ valè chanje alamen" : "") + " · B2B : " + PALETTES.D.range + ".";
+    return p.id;
+  }
 
   // ---------- Kalkil (tout an HTG) ----------
   function eventPct() {
@@ -115,7 +151,7 @@
     var wholesaleTyped = Number($("pWholesaleUsd").value) || 0;
     var wholesale = wholesaleTyped || Number((retail * 0.8).toFixed(2));   // menm règ ak admin.js
 
-    function channel(name, priceUsd, cases, target) {
+    function channel(name, priceUsd, cases, target, floor, ptsPct) {
       var price = Math.round(priceUsd * siteRate());
       function profit(c) { return price * c[1] * (1 - fee) - price * c[2] - landed; }
       var normal = cases[cases.length - 1];
@@ -126,15 +162,25 @@
       var kWorst = Math.min.apply(null, cases.map(function (c) { return c[1] * (1 - fee) - c[2]; }));
       var recommended = null;
       if (kNormal > 0 && kWorst > 0) {
-        var needHtg = Math.max(landed * (1 + target / 100) / kNormal, landed / kWorst);
+        var needHtg = Math.max(landed * (1 + target / 100) / kNormal, landed * (1 + floor / 100) / kWorst);
         recommended = Math.ceil((needHtg / siteRate()) * 100) / 100;
       }
-      var level = !priceUsd ? "none" : (worstProfit < 0 || normalProfit < 0) ? "red" : markup + 1e-9 < target ? "orange" : "green";
-      return { name: name, priceUsd: priceUsd, price: price, normalProfit: normalProfit, worstProfit: worstProfit, worstName: worst[0], markup: markup, target: target, recommended: recommended, level: level };
+      // Rabè maksimòm san desann anba planche : (1 - rabè - pwen) × (1 - frè) - cashback = minimòm / pri
+      var maxDisc = null;
+      var minProfit = landed * floor / 100;   // planche a an HTG
+      if (price > 0) {
+        var need = (landed + minProfit) / price;
+        var limits = [1 - (need + cashback(Boolean(ptsPct), false)) / (1 - fee)];   // gros : pa gen koupon
+        if (ptsPct) limits.push(1 - ptsPct / 100 - (need + cashback(true, true)) / (1 - fee));
+        maxDisc = Math.floor(Math.min.apply(null, limits) * 1000) / 10;
+      }
+      var level = !priceUsd ? "none" : worstProfit < minProfit - 0.005 ? "red" : markup + 1e-9 < target ? "orange" : "green";
+      return { name: name, priceUsd: priceUsd, price: price, normalProfit: normalProfit, worstProfit: worstProfit, worstName: worst[0], markup: markup, target: target, floor: floor, minProfit: minProfit, recommended: recommended, maxDisc: maxDisc, isWholesale: !ptsPct, level: level };
     }
 
-    var b2c = channel("Boutique (B2C)", retail, b2cCases, num("ykc_m_b2c"));
-    var b2b = channel("Gros (B2B)" + (wholesaleTyped ? "" : " — otomatik 80 %"), wholesale, b2bCases, num("ykc_m_b2b"));
+    var floor = Math.max(MIN_FLOOR, num("ykc_floor"));
+    var b2c = channel("Boutique (B2C)", retail, b2cCases, num("ykc_m_b2c"), floor, ptsWith);
+    var b2b = channel("Gros (B2B)" + (wholesaleTyped ? "" : " — otomatik 80 %"), wholesale, b2bCases, num("ykc_m_b2b"), PALETTES.D.floor);
     var order = { none: 0, green: 1, orange: 2, red: 3 };
     var level = order[b2b.level] > order[b2c.level] ? b2b.level : b2c.level;
     return { level: level, landed: landed, fx: fx, discount: disc, event: ev, b2c: b2c, b2b: b2b, fixed: num("ykc_fixed") };
@@ -143,10 +189,16 @@
   var LABEL = { green: "VÈT", orange: "ZORANJ", red: "WOUJ", none: "—" };
   function units(fixed, profit) { return profit > 0 ? Math.ceil(fixed / profit) + " inite" : "pa posib (pa gen benefis)"; }
 
+  function redText(c) {
+    if (c.normalProfit < 0) return "PÈT DIRÈK : " + htg(-c.normalProfit) + " pa inite.";
+    if (c.worstProfit < 0) return "PÈT " + htg(-c.worstProfit) + " pa inite ak : " + c.worstName + ".";
+    return "ANBA PLANCHE " + c.floor + " % : manke " + htg(c.minProfit - c.worstProfit) + " pa inite ak : " + c.worstName + ".";
+  }
+
   function channelHtml(c, s) {
-    var text = c.level === "green" ? "Pwofitab menm nan pi move ka a."
-      : c.level === "orange" ? "Gen benefis, men maj la (" + pct(c.markup) + ") anba sib " + c.target + " %."
-      : c.level === "red" ? (c.normalProfit < 0 ? "PÈT DIRÈK : " + htg(-c.normalProfit) + " pa inite." : "PÈT " + htg(-c.worstProfit) + " pa inite ak : " + c.worstName + ".")
+    var text = c.level === "green" ? "Pase planche " + c.floor + " % la menm nan pi move ka a."
+      : c.level === "orange" ? "Pase planche a, men maj la (" + pct(c.markup) + ") anba sib " + c.target + " %."
+      : c.level === "red" ? redText(c)
       : "Antre pri vant lan nan fòm nan.";
     var rows = c.level === "none" ? "" :
       '<dl><dt>Pri vant</dt><dd>' + c.priceUsd.toFixed(2) + ' $ = ' + htg(c.price) + '</dd>' +
@@ -155,10 +207,12 @@
       (s.fixed ? '<dt>Break-even</dt><dd>' + units(s.fixed, c.normalProfit) + ' (nòmal) · ' + units(s.fixed, c.worstProfit) + ' (pi move ka)</dd>' : '') +
       '</dl>';
     return '<div class="ykc-card ykc-' + c.level + '"><h3><span class="ykc-tag">' + LABEL[c.level] + '</span> ' + c.name + '</h3><p>' + text + '</p>' + rows +
+      (c.level === "none" ? "" : '<p>' + (c.isWholesale ? "Ou ka bese pri gros la san desann anba planche jiska" : "Rabè maksimòm san desann anba planche") + ' : <strong>' + (c.maxDisc > 0 ? pct(c.maxDisc) : "okenn rabè posib") + '</strong></p>') +
       '<p>Pri rekòmande : <strong>' + (c.recommended ? c.recommended.toFixed(2) + " $" : "enposib ak pousantaj sa yo") + '</strong></p></div>';
   }
 
   function render() {
+    syncPalette(false);
     state = compute();
     var out = $("ykcResult");
     if (state.level === "none" && !state.b2c) {
@@ -175,10 +229,10 @@
     if (state.level === "none") banner.textContent = "🧮 Fèy pri a pa ranpli : pa gen verifikasyon pèt.";
     else {
       var bad = [state.b2c, state.b2b].filter(function (c) { return c.level === "red"; }).map(function (c) {
-        return c.name + " : pèt " + htg(-Math.min(c.worstProfit, c.normalProfit)) + " pa inite";
+        return c.name + " : " + redText(c) + (c.recommended ? " Pri minimòm rekòmande : " + c.recommended.toFixed(2) + " $." : "");
       });
       banner.textContent = red ? "⛔ PIBLIKASYON BLOKE. " + bad.join(" · ")
-        : state.level === "orange" ? "🟠 Gen benefis, men anba maj sib la." : "🟢 Pwofitab menm ak rabè ak pwen maksimòm.";
+        : state.level === "orange" ? "🟠 Pase planche a, men anba maj sib la." : "🟢 Pase planche a menm ak rabè ak pwen maksimòm.";
     }
     if (publishBtn) {
       if (red && !publishBtn.disabled) { publishBtn.disabled = true; blockedByUs = true; }
@@ -229,6 +283,7 @@
           b.type = "button"; b.className = "ykc-hist ykc-" + r.level;
           b.textContent = new Date(r.created_at).toLocaleString("fr-FR") + " · " + htg(Number(r.landed_cost_htg)) + " · " + (LABEL[r.level] || "") + " · reprann";
           b.onclick = function () {
+            syncPalette(false);
             Object.keys(r.inputs || {}).forEach(function (id) { var el = $(id); if (el && box.contains(el)) el.value = r.inputs[id]; });
             render();
           };
@@ -240,6 +295,11 @@
   // ---------- Koneksyon ak fòm nan ----------
   box.addEventListener("input", render);
   form.addEventListener("input", render);
+  if ($("pCategory")) {
+    $("pCategory").addEventListener("change", render);
+    // admin.js ranpli lis la san evènman "change"
+    new MutationObserver(function () { setTimeout(render, 0); }).observe($("pCategory"), { childList: true });
+  }
   $("pTitle").addEventListener("change", function () { history(this.value.trim()); });
   $("ykcSave").onclick = function () {
     render();
@@ -268,6 +328,7 @@
     if (sheet) save(sheet);
     COSTS.forEach(function (c) { $("ykc_" + c[0]).value = ""; });
     $("ykc_batch").value = 1;
+    appliedCategory = null;     // override manyèl la se pou yon sèl atik
     setTimeout(render, 0);
   });
 
