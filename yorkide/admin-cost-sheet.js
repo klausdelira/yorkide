@@ -134,7 +134,7 @@
 
     var ev = eventPct();
     var disc = num("ykc_disc");
-    if (ev) disc = Math.max(disc, ev + couponMax);   // evènman + koupon anpile sou sèvè a
+    if (ev) disc = Math.max(disc, ev + Math.min(couponMax, 15));   // evènman + koupon anpile sou sèvè a
     disc = Math.min(disc, 100);
 
     // Ka yo : [non, pati kliyan an peye, cashback ki dwe (pati pri a)]
