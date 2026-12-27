@@ -460,3 +460,36 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   main.insertBefore(box, main.querySelector(".feed-section"));
 })();
+
+// ===== Paiements à corriger =====
+(async function () {
+  const A = window.YorkideAuth, sb = window.YORKIDE_SUPABASE, main = document.querySelector(".vous-main");
+  if (!main || !sb || !A || !A.sendProof) return;
+  const t = await A.token();
+  if (!t) return;
+  const q = "sales_orders?select=order_code,total_amount,payment_method,payment_refusal&status=in.(\"En attente\",\"En attente de validation\")&or=(payment_refusal.not.is.null,and(payment_status.eq.pending_verification,payment_proof_path.is.null))";
+  const r = await fetch(sb.url + "/rest/v1/" + q, { headers: A.headers(t) });
+  if (!r.ok) return;
+  (await r.json()).forEach((o) => {
+    const box = document.createElement("section");
+    box.className = "panel-card";
+    const add = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; e.style.cssText = "display:block;margin:6px 0;max-width:100%"; box.append(e); return e; };
+    add("h3", (o.payment_refusal ? "Paiement refusé : " : "Preuve à envoyer : ") + o.order_code);
+    if (o.payment_refusal) add("p", "Motif : " + o.payment_refusal);
+    add("p", "Montant : " + Number(o.total_amount).toLocaleString("fr-FR") + " HTG");
+    const sel = add("select");
+    ["MonCash", "Natcash", "WhatsApp"].forEach((m) => sel.add(new Option(m, m)));
+    if (o.payment_method) sel.value = o.payment_method;
+    const file = add("input"); file.type = "file"; file.accept = "image/jpeg,image/png,image/webp";
+    const btn = add("button", "Renvoyer"); btn.type = "button";
+    const msg = add("p");
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try {
+        await A.sendProof(o.order_code, sel.value, file.files[0]);
+        msg.textContent = sel.value === "WhatsApp" ? "Méthode changée. Contactez-nous sur WhatsApp." : "Preuve envoyée, en attente de vérification.";
+      } catch (e) { msg.textContent = e.message; btn.disabled = false; }
+    };
+    main.prepend(box);
+  });
+})();
