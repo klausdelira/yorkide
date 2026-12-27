@@ -637,19 +637,13 @@
     };
 
     // Avec Supabase, le SERVEUR enregistre la commande et vérifie / retire les points AVANT d'ouvrir WhatsApp
-    if (window.YorkideAuth && window.YorkideAuth.enabled && window.YorkideSync && window.YorkideSync.pushOrder) {
+    if (!digital && window.YorkideAuth && window.YorkideAuth.enabled && window.YorkideSync && window.YorkideSync.pushOrder) {
       const sent = await window.YorkideSync.pushOrder(orderRecord);
       if (!sent || !sent.ok) {
         orderCompleted = false;
         showToast((sent && sent.error) || "Commande non enregistrée. Réessayez.");
         return;
       }
-    }
-
-    if (digital && window.YorkideAuth && window.YorkideAuth.sendProof) { // photo de la preuve
-      const f = document.getElementById("ycProofFile");
-      try { await window.YorkideAuth.sendProof(orderRecord.ref, payMethod, f && f.files && f.files[0]); }
-      catch (e) { showToast("Commande reçue. Envoyez la preuve depuis la page Vous."); }
     }
 
     // Enregistre la commande "En attente" dans Vous
