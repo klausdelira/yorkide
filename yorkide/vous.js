@@ -493,3 +493,38 @@ document.addEventListener("DOMContentLoaded", () => {
     main.prepend(box);
   });
 })();
+
+// ===== Commandes refusées : commander à nouveau =====
+(async function () {
+  const A = window.YorkideAuth, sb = window.YORKIDE_SUPABASE, main = document.querySelector(".vous-main");
+  if (!main || !sb || !A || !A.enabled) return;
+  const t = await A.token();
+  if (!t) return;
+  const r = await fetch(sb.url + "/rest/v1/sales_orders?select=order_code,items&status=eq." + encodeURIComponent("Rejetée") + "&order=created_at.desc&limit=5", { headers: A.headers(t) });
+  if (!r.ok) return;
+  const orders = await r.json();
+  if (!orders.length) return;
+  const box = document.createElement("section");
+  box.className = "panel-card";
+  const h = document.createElement("h3");
+  h.textContent = "Commandes refusées";
+  box.append(h);
+  orders.forEach((o) => {
+    const p = document.createElement("p");
+    p.textContent = o.order_code + " : " + (o.items || []).map((i) => i.title).join(", ");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = "Commander à nouveau";
+    b.style.cssText = "display:block;margin:6px 0 12px;padding:8px 14px;border-radius:999px";
+    b.onclick = () => {
+      let cart = [];
+      try { cart = JSON.parse(localStorage.getItem("yorkideCart")) || []; } catch (e) {}
+      (o.items || []).forEach((i) => { if (!cart.some((c) => c.id === i.id)) cart.push(i); });
+      localStorage.setItem("yorkideCart", JSON.stringify(cart));
+      localStorage.setItem("yorkide_cart", JSON.stringify(cart));
+      location.href = "panier.html";
+    };
+    box.append(p, b);
+  });
+  main.prepend(box);
+})();
