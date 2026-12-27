@@ -528,3 +528,33 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   main.prepend(box);
 })();
+
+// ===== Changer l'adresse (Validée / En préparation) =====
+(async function () {
+  const A = window.YorkideAuth, sb = window.YORKIDE_SUPABASE, main = document.querySelector(".vous-main");
+  if (!main || !sb || !A || !A.enabled) return;
+  const t = await A.token();
+  if (!t) return;
+  const get = (q) => fetch(sb.url + "/rest/v1/" + q, { headers: A.headers(t) }).then((r) => (r.ok ? r.json() : []));
+  const orders = await get("sales_orders?select=order_code,status,delivery_zone,delivery_fee_htg,customer_address,address_request&status=in.(\"Validée\",\"En préparation\")&order=created_at.desc&limit=5");
+  if (!orders.length) return;
+  const zones = await get("delivery_zones?select=zone,fee_htg&is_active=eq.true&order=zone");
+  orders.forEach((o) => {
+    const box = document.createElement("section");
+    box.className = "panel-card";
+    const add = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; e.style.cssText = "display:block;margin:6px 0;max-width:100%"; box.append(e); return e; };
+    add("h3", "Livraison " + o.order_code + " (" + o.status + ")");
+    if (o.address_request) add("p", "Demande en attente : " + o.address_request.zone + ", " + o.address_request.street);
+    const zone = add("select");
+    zones.forEach((z) => zone.add(new Option(z.zone + " (" + z.fee_htg + " HTG)", z.zone)));
+    zone.value = o.delivery_zone;
+    const street = add("input"); street.value = o.customer_address || ""; street.setAttribute("aria-label", "Adresse");
+    const btn = add("button", "Changer l’adresse"); btn.type = "button";
+    const msg = add("p");
+    btn.onclick = async () => {
+      const r = await fetch(sb.url + "/rest/v1/rpc/change_delivery", { method: "POST", headers: A.headers(t), body: JSON.stringify({ p_code: o.order_code, p_zone: zone.value, p_street: street.value }) });
+      msg.textContent = !r.ok ? "Modification impossible." : (await r.json()) === "applied" ? "Adresse modifiée." : "Frais différents : demande envoyée, nous vous contacterons pour la différence.";
+    };
+    main.prepend(box);
+  });
+})();
