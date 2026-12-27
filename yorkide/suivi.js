@@ -80,6 +80,7 @@ function normalizeDbOrder(row) {
     payment: row.payment_method || row.mode_paiement || row.payment || "MonCash",
     itemsCount: computedCount,
     total: formatPriceHTG(row.total_amount ?? row.total_htg ?? row.total),
+    createdAt: row.created_at || row.createdAt,
     updatedAt: row.updated_at || row.created_at || Date.now()
   };
 }
@@ -143,7 +144,7 @@ function renderOrdersList() {
   if (!container) return;
 
   const sortedOrders = [...cachedOrders].sort(
-    (a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0)
+    (a, b) => new Date(b.createdAt || b.updatedAt || 0) - new Date(a.createdAt || a.updatedAt || 0)
   );
 
   updateSummaryCounters(sortedOrders);
@@ -323,6 +324,5 @@ document.addEventListener("DOMContentLoaded", () => {
     help.href = "support.html";
     card.append(msg);
   }
-  // les refusées d’abord, puis les autres
-  todo.sort((x, y) => (y.status === "Rejetée") - (x.status === "Rejetée")).forEach(show);
+  todo.forEach(show); // déjà classées : la plus récente en haut
 })();
