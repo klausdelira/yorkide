@@ -254,3 +254,74 @@ document.addEventListener("DOMContentLoaded", () => {
   fetchOrdersFromSupabase();
   subscribeToOrderUpdates();
 });
+// ===== Les 2 dernières commandes (onglets + actions) =====
+(async function () {
+  const A = window.YorkideAuth, sb = window.YORKIDE_SUPABASE, main = document.querySelector(".suivi-main");
+  if (!main || !sb || !A || !A.enabled) return;
+  const t = await A.token();
+  if (!t) return;
+  const get = (q) => fetch(sb.url + "/rest/v1/" + q, { headers: A.headers(t) }).then((r) => (r.ok ? r.json() : []));
+  const orders = await get("sales_orders?select=order_code,status,payment_method,payment_status,payment_refusal,payment_proof_path,total_amount,items,delivery_zone,customer_address,address_request&order=created_at.desc&limit=2");
+  if (!orders.length) return;
+  const zones = await get("delivery_zones?select=zone,fee_htg&is_active=eq.true&order=zone");
+  const el = (tag, parent, text, css) => { const e = document.createElement(tag); if (text) e.textContent = text; if (css) e.style.cssText = css; parent.append(e); return e; };
+  const pill = "padding:9px 16px;border-radius:999px;border:1px solid #D4AF37;font-weight:700;margin:6px 6px 0 0;";
+  const dark = pill + "background:#16133A;color:#D4AF37";
+  const field = "display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:9px;border-radius:10px;border:1px solid #E2E8F0";
+  const button = (p, text, css, fn) => { const b = el("button", p, text, css); b.type = "button"; b.onclick = fn; return b; };
+  const wrap = document.createElement("section");
+  main.prepend(wrap);
+  el("h2", wrap, "Mes commandes récentes", "font-size:17px;color:#16133A");
+  const tabs = el("div", wrap), card = el("div", wrap, "", "background:#fff;border:1px solid #E2E8F0;border-top:4px solid #D4AF37;border-radius:16px;padding:14px;margin:8px 0 14px");
+  function show(o, tab) {
+    [...tabs.children].forEach((b) => (b.style.cssText = b === tab ? dark : pill + "background:#fff;color:#16133A"));
+    card.textContent = "";
+    el("strong", card, o.order_code);
+    const bad = o.status === "Rejetée" || o.payment_refusal;
+    el("span", card, o.payment_refusal ? "Paiement refusé" : o.status, "float:right;padding:3px 10px;border-radius:999px;font-size:12px;color:#fff;background:" + (bad ? "#DC2626" : "#0D9488"));
+    const row = el("div", card, "", "display:flex;gap:10px;overflow-x:auto;margin:12px 0");
+    (o.items || []).forEach((i) => {
+      const item = el("div", row, "", "flex:0 0 92px;font-size:12px");
+      const src = i.img || i.image;
+      if (src) { const img = el("img", item, "", "width:92px;height:92px;object-fit:cover;border-radius:12px"); img.src = src; img.alt = ""; }
+      el("div", item, (i.title || "Produit") + " × " + (i.qty || 1));
+    });
+    el("div", card, "Total : " + Number(o.total_amount).toLocaleString("fr-FR") + " HTG · " + o.payment_method, "font-weight:800;color:#16133A");
+    const msg = document.createElement("p");
+    const open = o.status === "En attente" || o.status === "En attente de validation";
+    if (open && (o.payment_refusal || (o.payment_status === "pending_verification" && !o.payment_proof_path))) {
+      if (o.payment_refusal) el("p", card, "Motif : " + o.payment_refusal);
+      const sel = el("select", card, "", field);
+      ["MonCash", "Natcash", "WhatsApp"].forEach((m) => sel.add(new Option(m, m)));
+      if (o.payment_method) sel.value = o.payment_method;
+      const file = el("input", card, "", field); file.type = "file"; file.accept = "image/jpeg,image/png,image/webp";
+      const send = button(card, "Renvoyer le paiement", dark, async () => {
+        send.disabled = true;
+        try { await A.sendProof(o.order_code, sel.value, file.files[0]); msg.textContent = "Envoyé. En attente de vérification."; }
+        catch (e) { msg.textContent = e.message; send.disabled = false; }
+      });
+    }
+    if (o.status === "Rejetée") button(card, "Commander à nouveau", dark, () => {
+      let cart = [];
+      try { cart = JSON.parse(localStorage.getItem("yorkideCart")) || []; } catch (e) {}
+      (o.items || []).forEach((i) => { if (!cart.some((c) => c.id === i.id)) cart.push(i); });
+      localStorage.setItem("yorkideCart", JSON.stringify(cart));
+      localStorage.setItem("yorkide_cart", JSON.stringify(cart));
+      location.href = "panier.html";
+    });
+    if (o.status === "Validée" || o.status === "En préparation") {
+      el("p", card, o.address_request ? "Demande en attente : " + o.address_request.zone : "Adresse de livraison");
+      const zone = el("select", card, "", field);
+      zones.forEach((z) => zone.add(new Option(z.zone + " (" + z.fee_htg + " HTG)", z.zone)));
+      zone.value = o.delivery_zone;
+      const street = el("input", card, "", field); street.value = o.customer_address || "";
+      button(card, "Changer l’adresse", dark, async () => {
+        const r = await fetch(sb.url + "/rest/v1/rpc/change_delivery", { method: "POST", headers: A.headers(t), body: JSON.stringify({ p_code: o.order_code, p_zone: zone.value, p_street: street.value }) });
+        msg.textContent = !r.ok ? "Modification impossible." : (await r.json()) === "applied" ? "Adresse modifiée." : "Frais différents : demande envoyée.";
+      });
+    }
+    card.append(msg);
+  }
+  orders.forEach((o, n) => { const tab = button(tabs, n ? "Précédente" : "Dernière", "", () => show(o, tab)); });
+  tabs.firstChild.click();
+})();
