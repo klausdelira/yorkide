@@ -271,7 +271,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const field = "display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:9px;border-radius:10px;border:1px solid #E2E8F0";
   const button = (p, text, css, fn) => { const b = el("button", p, text, css); b.type = "button"; b.onclick = fn; return b; };
   const wrap = document.createElement("section");
-  main.prepend(wrap);
+  (main.querySelector(".filter-card") || main.firstElementChild).after(wrap); // la barre des statuts reste tout en haut
   el("h2", wrap, "Commandes refusées et à modifier", "font-size:17px;color:#16133A");
   function show(o) {
     const card = el("div", wrap, "", "background:#fff;border:1px solid #E2E8F0;border-top:4px solid #D4AF37;border-radius:16px;padding:14px;margin:8px 0 14px");
@@ -319,6 +319,8 @@ document.addEventListener("DOMContentLoaded", () => {
         msg.textContent = !r.ok ? "Modification impossible." : (await r.json()) === "applied" ? "Adresse modifiée." : "Frais différents : demande envoyée.";
       });
     }
+    const help = el("a", card, "Contacter le support", pill + "display:inline-block;text-decoration:none;color:#16133A");
+    help.href = "support.html";
     card.append(msg);
   }
   // les refusées d’abord, puis les autres
