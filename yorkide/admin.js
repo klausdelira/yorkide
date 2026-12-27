@@ -1407,3 +1407,32 @@
     openDashboard();
   }
 })();
+
+// ===== Preuves de paiement : voir / refuser =====
+(function () {
+  const sel = document.getElementById("adminOrderStatusFilter"), Y = window.YKA;
+  if (!sel || !Y) return;
+  const box = document.createElement("div");
+  sel.parentNode.after(box);
+  const button = (row, label, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.style.cssText = "margin:4px 4px 4px 0;padding:6px 10px"; b.onclick = fn; row.append(b); };
+  async function load() {
+    const list = await Y.api("sales_orders?select=order_code,customer_name,total_amount,payment_method,payment_proof_path&status=in.(\"En attente\",\"En attente de validation\")&payment_status=eq.pending_verification&order=order_code");
+    box.textContent = list.length ? "Paiements à vérifier" : "";
+    list.forEach((o) => {
+      const row = document.createElement("div");
+      row.textContent = `${o.order_code} · ${o.customer_name} · ${o.total_amount} HTG · ${o.payment_method} `;
+      if (o.payment_proof_path) button(row, "Voir la preuve", async () => {
+        const r = await Y.request("/storage/v1/object/sign/payment-proofs/" + o.payment_proof_path, { method: "POST", body: JSON.stringify({ expiresIn: 300 }) });
+        const d = await r.json();
+        if (d.signedURL) location.href = window.YORKIDE_SUPABASE.url + "/storage/v1" + d.signedURL;
+      });
+      button(row, "Refuser le paiement", async () => {
+        const reason = prompt("Motif du refus (visible par le client) :");
+        if (!reason || !reason.trim()) return;
+        try { await Y.api("rpc/refuse_payment", { method: "POST", body: JSON.stringify({ p_code: o.order_code, p_reason: reason }) }); load(); } catch (e) { alert(e.message); }
+      });
+      box.append(row);
+    });
+  }
+  load().catch(() => {});
+})();
