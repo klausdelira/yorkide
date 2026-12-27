@@ -711,6 +711,25 @@
     const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
     // Commande terminée : le checkout ne doit plus pouvoir réapparaître
     const goHome = () => location.replace("index.html");
+    // Écran de confirmation : le checkout disparaît même si la redirection ne se fait pas
+    const done = document.createElement("div");
+    done.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:#F8FAFC;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;color:#16133A";
+    const h = document.createElement("h2");
+    h.textContent = "✅ Commande " + orderRecord.ref + " enregistrée";
+    const home = document.createElement("a");
+    home.href = "index.html";
+    home.textContent = "Retour à l’accueil";
+    home.style.cssText = "padding:12px 22px;border-radius:999px;background:#16133A;color:#D4AF37;font-weight:700;text-decoration:none";
+    done.append(h);
+    if (!digital) {
+      const wa = document.createElement("a");
+      wa.href = waUrl;
+      wa.textContent = "Ouvrir WhatsApp";
+      wa.style.cssText = home.style.cssText;
+      done.append(wa);
+    }
+    done.append(home);
+    document.body.append(done);
     if (digital) {
       showToast("Commande reçue, en attente de validation");
       history.replaceState(null, "", "index.html");
