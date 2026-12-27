@@ -1098,11 +1098,13 @@
   };
 
   window.rejectOrderPayment = async function (code) {
-    if (!confirm(`Refuser le paiement de la commande ${code} ? Le client sera prévenu.`)) return;
-    if (await patchOrder(code, {
-      remote: { payment_status: "rejected", status: "Rejetée" },
-      local: { paymentStatus: "rejected", status: "Rejetée" }
-    })) { closeProofModal(); showToast(`Commande ${code} refusée`); }
+    // Le paiement est refusé mais la commande reste ouverte : le client peut le renvoyer
+    const reason = prompt(`Motif du refus du paiement de ${code} (visible par le client) :`);
+    if (!reason || !reason.trim()) return;
+    try {
+      await window.YKA.api("rpc/refuse_payment", { method: "POST", body: JSON.stringify({ p_code: code, p_reason: reason }) });
+      closeProofModal(); showToast(`Paiement de ${code} refusé`); setTimeout(() => location.reload(), 900);
+    } catch (e) { alert(e.message); }
   };
 
   // ----- Capture d'écran du paiement (bucket privé, visible seulement par l'admin) -----
