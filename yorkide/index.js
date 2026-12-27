@@ -144,6 +144,7 @@
 
     localStorage.setItem("yorkideCart", JSON.stringify(cart));
     updateCartBadge();
+    window.addEventListener("pageshow", updateCartBadge); // retour sur la page : chiffre à jour
     showToast("Ajouté au panier");
   };
 
