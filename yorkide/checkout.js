@@ -646,6 +646,12 @@
       }
     }
 
+    if (digital && window.YorkideAuth && window.YorkideAuth.sendProof) { // photo de la preuve
+      const f = document.getElementById("ycProofFile");
+      try { await window.YorkideAuth.sendProof(orderRecord.ref, payMethod, f && f.files && f.files[0]); }
+      catch (e) { showToast("Commande reçue. Envoyez la preuve depuis la page Vous."); }
+    }
+
     // Enregistre la commande "En attente" dans Vous
     const listA = JSON.parse(localStorage.getItem("yorkide_orders") || "[]");
     listA.unshift(orderRecord);
