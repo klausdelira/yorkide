@@ -606,3 +606,23 @@
   window.addEventListener("storage", runAll);
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") runAll(); });
 })();
+
+// ===== Preuve de paiement : envoi de la photo puis rattachement à la commande =====
+(function () {
+  const A = window.YorkideAuth, sb = window.YORKIDE_SUPABASE;
+  if (!A || !A.enabled || !sb) return;
+  A.sendProof = async function (code, method, file) {
+    const t = await A.token();
+    if (!t) throw new Error("Connectez-vous.");
+    let path = null;
+    if (method !== "WhatsApp") {
+      if (!file) throw new Error("Ajoutez la photo de la preuve.");
+      const uid = JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub;
+      path = uid + "/" + code + "-" + Date.now() + "." + (file.type.split("/")[1] || "jpg");
+      const up = await fetch(sb.url + "/storage/v1/object/payment-proofs/" + path, { method: "POST", headers: { apikey: sb.anonKey, Authorization: "Bearer " + t, "Content-Type": file.type }, body: file });
+      if (!up.ok) throw new Error("Photo non envoyée (image de 5 Mo maximum).");
+    }
+    const r = await fetch(sb.url + "/rest/v1/rpc/resubmit_payment", { method: "POST", headers: A.headers(t), body: JSON.stringify({ p_code: code, p_method: method, p_proof: path }) });
+    if (!r.ok) throw new Error("Envoi refusé par le serveur.");
+  };
+})();
