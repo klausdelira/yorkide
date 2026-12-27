@@ -121,7 +121,7 @@ function renderRecentOrdersPreview() {
   const orders = getOrdersFromStorage();
 
   const recentTwo = [...orders]
-    .sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0))
+    .sort((a, b) => new Date(b.createdAt || b.updatedAt || 0) - new Date(a.createdAt || a.updatedAt || 0))
     .slice(0, maxOrders);
 
   if (recentTwo.length === 0) {
