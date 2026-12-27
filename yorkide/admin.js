@@ -1150,7 +1150,7 @@
     const filterVal = document.getElementById("adminOrderStatusFilter")?.value || "all";
     let orders = currentOrders();
     // Les commandes à vérifier passent en premier
-    orders.sort((a, b) => (toProcess(b) ? 1 : 0) - (toProcess(a) ? 1 : 0) || new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    orders.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
     if (filterVal === "verify") orders = orders.filter(toProcess);
     else if (filterVal !== "all") orders = orders.filter((o) => o.status === filterVal);
 
@@ -1418,7 +1418,7 @@
   sel.parentNode.after(box);
   const button = (row, label, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.style.cssText = "margin:4px 4px 4px 0;padding:6px 10px"; b.onclick = fn; row.append(b); };
   async function load() {
-    const list = await Y.api("sales_orders?select=order_code,customer_name,total_amount,payment_method,payment_proof_path&status=in.(\"En attente\",\"En attente de validation\")&payment_status=eq.pending_verification&order=order_code");
+    const list = await Y.api("sales_orders?select=order_code,customer_name,total_amount,payment_method,payment_proof_path&status=in.(\"En attente\",\"En attente de validation\")&payment_status=eq.pending_verification&order=created_at.desc");
     box.textContent = list.length ? "Paiements à vérifier" : "";
     list.forEach((o) => {
       const row = document.createElement("div");
