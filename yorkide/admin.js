@@ -1436,3 +1436,29 @@
   }
   load().catch(() => {});
 })();
+
+// ===== Demandes de changement d'adresse (frais différents) =====
+(function () {
+  const sel = document.getElementById("adminOrderStatusFilter"), Y = window.YKA;
+  if (!sel || !Y) return;
+  const box = document.createElement("div");
+  sel.parentNode.after(box);
+  async function load() {
+    const list = await Y.api("sales_orders?select=order_code,delivery_fee_htg,address_request&address_request=not.is.null&status=in.(\"Validée\",\"En préparation\")");
+    box.textContent = list.length ? "Changements d’adresse demandés" : "";
+    list.forEach((o) => {
+      const q = o.address_request, row = document.createElement("div");
+      row.textContent = `${o.order_code} · ${q.zone}, ${q.street} · frais ${o.delivery_fee_htg} → ${q.fee} HTG `;
+      [["Accepter (différence réglée)", true], ["Refuser", false]].forEach(([label, ok]) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = label; b.style.cssText = "margin:4px 4px 4px 0;padding:6px 10px";
+        b.onclick = async () => {
+          try { await Y.api("rpc/decide_address", { method: "POST", body: JSON.stringify({ p_code: o.order_code, p_ok: ok }) }); load(); } catch (e) { alert(e.message); }
+        };
+        row.append(b);
+      });
+      box.append(row);
+    });
+  }
+  load().catch(() => {});
+})();
