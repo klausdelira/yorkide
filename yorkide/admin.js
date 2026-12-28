@@ -1464,3 +1464,31 @@
   }
   load().catch(() => {});
 })();
+
+// ===== Livraisons sans encaissement enregistré =====
+(function () {
+  const sel = document.getElementById("adminOrderStatusFilter"), Y = window.YKA;
+  if (!sel || !Y) return;
+  const box = document.createElement("div");
+  sel.parentNode.after(box);
+  async function load() {
+    const list = await Y.api("sales_orders?select=order_code,customer_name,total_amount,status&status=in.(\"En livraison\",\"Livré\")&or=(payment_status.is.null,payment_status.neq.paid)&order=created_at.desc");
+    box.textContent = list.length ? "Encaissements à enregistrer" : "";
+    list.forEach((o) => {
+      const row = document.createElement("div");
+      row.textContent = `${o.order_code} · ${o.customer_name} · ${o.total_amount} HTG · ${o.status} `;
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = "Encaissement reçu"; b.style.cssText = "margin:4px 0;padding:6px 10px";
+      b.onclick = async () => {
+        if (!confirm(`Avez-vous bien reçu ${o.total_amount} HTG pour ${o.order_code} ?`)) return;
+        b.disabled = true;
+        try { await Y.api("rpc/record_cash_payment", { method: "POST", body: JSON.stringify({ p_code: o.order_code, p_amount: Number(o.total_amount) }) }); load(); }
+        catch (e) { b.disabled = false; alert(e.message); }
+      };
+      row.append(b);
+      box.append(row);
+    });
+  }
+  load().catch(() => {});
+  sel.addEventListener("change", () => load().catch(() => {}));
+})();
