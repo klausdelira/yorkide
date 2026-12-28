@@ -228,14 +228,7 @@
   };
 
   function renderGalleryAndRecs() {
-    const gallery = activeProd.gallery && activeProd.gallery.length ? activeProd.gallery : [activeProd.img];
-    document.getElementById("photoCounter").textContent = `1/${gallery.length}`;
-    document.getElementById("galleryStrip").innerHTML = gallery
-      .map(
-        (src, i) =>
-          `<img src="${src}" alt="Vue ${i + 1}" onclick="switchHeroImg('${src}', ${i + 1}, ${gallery.length})">`
-      )
-      .join("");
+    renderSlider();
 
     // Pwodui similè : menm sou-kategori anvan, apre menm kategori ; an stock sèlman ; 6 maksimòm
     const near = (p) => (activeProd.subCategory && p.subCategory === activeProd.subCategory) ? 2 : (p.category === activeProd.category ? 1 : 0);
@@ -263,29 +256,89 @@
       .join("");
   }
 
-  function renderVideo() {
+  // Galri : videyo an premye (si genyen), apre sa foto yo, nan menm kad la (glise ak dwèt)
+  let slideCount = 1;
+
+  function videoSlide() {
     const url = String(activeProd.video || "").trim();
-    if (!/^https:\/\//i.test(url)) return;
-    const box = document.getElementById("ykVideoBox");
+    if (!/^https:\/\//i.test(url)) return null;
     const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/);
     const el = document.createElement(yt ? "iframe" : "video");
     if (yt) {
-      el.src = "https://www.youtube-nocookie.com/embed/" + yt[1];
+      el.src = "https://www.youtube-nocookie.com/embed/" + yt[1] + "?enablejsapi=1&playsinline=1";
+      el.allow = "encrypted-media; picture-in-picture";
       el.allowFullscreen = true;
       el.title = "Vidéo du produit";
     } else {
       el.src = url; el.controls = true; el.playsInline = true; el.preload = "metadata";
       el.poster = activeProd.img || "";
     }
-    el.className = "yk-video";
-    box.appendChild(el);
-    document.getElementById("ykVideoBlock").style.display = "";
+    el.className = "yk-slide";
+    return el;
   }
 
-  window.switchHeroImg = function (src, idx, total) {
-    document.getElementById("heroProductImg").src = src;
-    document.getElementById("photoCounter").textContent = `${idx}/${total}`;
-  };
+  function slider() { return document.getElementById("ykSlider"); }
+  function slideIndex() { const t = slider(); return t.clientWidth ? Math.round(t.scrollLeft / t.clientWidth) : 0; }
+
+  function goToSlide(i) {
+    const t = slider();
+    t.scrollTo({ left: Math.max(0, Math.min(slideCount - 1, i)) * t.clientWidth, behavior: "smooth" });
+  }
+
+  function onSlide() {
+    const i = slideIndex();
+    document.getElementById("photoCounter").textContent = `${i + 1}/${slideCount}`;
+    // kanpe videyo a lè kliyan an glise sou yon foto
+    Array.from(slider().children).forEach((el, n) => {
+      if (n === i) return;
+      if (el.tagName === "VIDEO") el.pause();
+      if (el.tagName === "IFRAME" && el.contentWindow) el.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', "*");
+    });
+  }
+
+  function renderSlider() {
+    const photos = (activeProd.gallery && activeProd.gallery.length ? activeProd.gallery : [activeProd.img]).filter(Boolean);
+    const hero = document.getElementById("heroProductImg");
+    const track = document.createElement("div");
+    track.id = "ykSlider";
+    const video = videoSlide();
+    if (video) track.appendChild(video);
+    photos.forEach((src, i) => {
+      const img = document.createElement("img");
+      img.src = src; img.alt = `Photo ${i + 1}`; img.className = "yk-slide"; img.draggable = false;
+      track.appendChild(img);
+    });
+    slideCount = track.children.length;
+    hero.style.display = "none";
+    hero.parentNode.insertBefore(track, hero);
+    track.addEventListener("scroll", onSlide, { passive: true });
+
+    if (slideCount > 1) {
+      [["prev", -1, "chevron-left"], ["next", 1, "chevron-right"]].forEach(([cls, step, icon]) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "glass-btn yk-arrow yk-" + cls;
+        b.setAttribute("aria-label", step < 0 ? "Précédent" : "Suivant");
+        b.innerHTML = `<i class="fa-solid fa-${icon}"></i>`;
+        b.onclick = () => goToSlide(slideIndex() + step);
+        hero.parentNode.appendChild(b);
+      });
+    }
+    document.getElementById("photoCounter").textContent = `1/${slideCount}`;
+
+    // Ti foto yo anba deskripsyon an : yon klik montre foto a anwo
+    const strip = document.getElementById("galleryStrip");
+    strip.innerHTML = "";
+    photos.forEach((src, i) => {
+      const img = document.createElement("img");
+      img.src = src; img.alt = `Vue ${i + 1}`;
+      img.onclick = () => {
+        goToSlide(i + (video ? 1 : 0));
+        hero.parentNode.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+      strip.appendChild(img);
+    });
+  }
 
   function syncCartBadge() {
     const cart = JSON.parse(localStorage.getItem("yorkideCart")) || [];
@@ -552,7 +605,6 @@
   document.getElementById("qtyField").value = qty;
   renderVerifiedReviews();
   renderGalleryAndRecs();
-  renderVideo();
   renderPage();
 })();
 
