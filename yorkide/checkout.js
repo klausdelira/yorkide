@@ -306,7 +306,7 @@
     for (let n = 0; n < 4; n++) {
       recalculateTotals();
       clearTimeout(svTimer);
-      const res = await fetchCheckoutQuote(checkoutVerifyKey());
+      const res = await fetchCheckoutQuote(state.localKey || checkoutVerifyKey());
       if (res === "error") return false;
       if (res === "ok") { recalculateTotals(); return state.verified; }
     }
@@ -402,6 +402,7 @@
     state.verified = false;
     if (window.YorkideSync && window.YorkideSync.enabled) {
       const svKey = checkoutVerifyKey();
+      state.localKey = svKey; // kle anvan chif sèvè a ranplase chif lokal yo
       if (state.sv && state.svKey === svKey) {
         const d = state.sv;
         articlesTotal = Number(d.subtotal) || 0;
