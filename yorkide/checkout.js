@@ -324,6 +324,7 @@
     // Evènman admin : rediksyon sou tout komand + (opsyonèl) pwen dezaktive
     const YE = window.YorkideEvents;
     const elig = Math.max(0, articlesTotal - state.items.filter((i) => i.discount === "GROS").reduce((s, i) => s + (Number(i.priceHtg) || Math.round((Number(i.priceUsd) || 10) * HTG_PER_USD)) * (Number(i.qty) || 1), 0));
+    state.eligPointsHtg = elig;
     const evRes = YE ? YE.discountFor(elig) : { event: null, amount: 0 };
     const pointsBlockedNow = Boolean(YE && YE.pointsUseBlocked());
 
@@ -421,6 +422,13 @@
         scheduleCheckoutVerify(svKey);
       }
     }
+
+    const casePoints = document.getElementById("ycModalUsePtsCheck");
+    const curseur = document.getElementById("ycModalPtsRange");
+    if (curseur) curseur.style.display = "none"; // plafond fixe
+    window.ykResumePoints(document.getElementById("ycPointsDiscountRow"), { actif: state.pointsUsed > 0 || Boolean(casePoints && casePoints.checked), bloque: Boolean(casePoints && casePoints.disabled),
+      base: state.eligPointsHtg || 0,
+      remise: state.pointsDiscountHtg, points: state.pointsUsed, reste: state.grandTotalHtg });
 
     document.getElementById("ycTotalArticles").textContent = `${articlesTotal.toLocaleString("fr-FR")} HTG`;
 
