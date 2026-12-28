@@ -793,6 +793,9 @@
     document.getElementById("sumDeliveryZone").textContent = deliveryZone;
     document.getElementById("sumDeliveryFee").textContent = `${deliveryFee.toLocaleString("fr-FR")} HTG`;
     document.getElementById("sumGrandTotal").textContent = `${grandTotal.toLocaleString("fr-FR")} HTG`;
+    window.ykResumePoints(document.querySelector(".points-controls"), { actif: Boolean(usePtsCheckbox && usePtsCheckbox.checked) || pointsBlocked, bloque: pointsBlocked, base: elig, remise: pointsDiscount, points: usablePoints, reste: grandTotal });
+    const boiteCurseur = document.querySelector(".points-controls .slider-box");
+    if (boiteCurseur) boiteCurseur.style.display = "none"; // plafond fixe : plus de quantité à choisir
 
     // Ligne "Evènman" (créée dynamiquement)
     (function () {
