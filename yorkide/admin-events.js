@@ -47,10 +47,9 @@
   function bornesPoints(avecCoupon) { return avecCoupon ? REGLES.ptsAvecCoupon : REGLES.ptsSansCoupon; }
   // pct = % sou subtotal_produits (JAMÈ sou balans pwen kliyan an)
   function pointsRemise(base, pct, solde, resteAPayer) {
-    var b = bornesPoints(false), a = bornesPoints(true);
-    var p = Math.min(Math.max(Number(pct) || 0, 0), Math.max(a[1], b[1]));
-    var htg = Math.floor(Math.max(0, Math.min(base * p / 100, resteAPayer, (Number(solde) || 0) * POINT_VALUE_HTG)));   // même arrondi que le serveur
-    var points = Math.floor(htg / POINT_VALUE_HTG);
+    // Plafond fixe : 3 % du sous-total éligible (le paramètre pct n'est plus utilisé)
+    var max = Math.floor(Math.max(0, Math.min(base * 3 / 100, resteAPayer, Math.floor(Number(solde) || 0) * POINT_VALUE_HTG)));
+    var points = Math.floor(max / POINT_VALUE_HTG);
     return { points: points, htg: points * POINT_VALUE_HTG };
   }
   function tauxCashback(avecCoupon, avecPoints) {
