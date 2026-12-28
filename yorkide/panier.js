@@ -781,6 +781,9 @@
       usablePoints = Number(sv.pointsUsed) || 0;
       deliveryFee = Number(sv.deliveryFee) || 0;
       grandTotal = Number(sv.total) || 0;
+      // mesaj koupon an dwe montre menm chif ak sèvè a
+      if (couponObj && sv.couponStatus === "ok") fb.textContent = `Coupon ${couponObj.code} actif : -${couponDiscount.toLocaleString("fr-FR")} HTG.`;
+      else if (couponObj && sv.couponStatus === "not_applicable") fb.textContent = "";
     }
 
     document.getElementById("sumSubtotal").textContent = `${subtotal.toLocaleString("fr-FR")} HTG`;
