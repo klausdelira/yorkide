@@ -47,10 +47,9 @@
   function bornesPoints(avecCoupon) { return avecCoupon ? REGLES.ptsAvecCoupon : REGLES.ptsSansCoupon; }
   // pct = % sou subtotal_produits (JAMÈ sou balans pwen kliyan an)
   function pointsRemise(base, pct, solde, resteAPayer) {
-    var b = bornesPoints(false), a = bornesPoints(true);
-    var p = Math.min(Math.max(Number(pct) || 0, 0), Math.max(a[1], b[1]));
-    var htg = Math.max(0, Math.min(Math.floor(base * p / 100), resteAPayer));
-    var points = Math.max(0, Math.min(Math.floor(Number(solde) || 0), Math.floor(htg / POINT_VALUE_HTG)));
+    // Plafond fixe : 3 % du sous-total éligible (le paramètre pct n'est plus utilisé)
+    var max = Math.floor(Math.max(0, Math.min(base * 3 / 100, resteAPayer, Math.floor(Number(solde) || 0) * POINT_VALUE_HTG)));
+    var points = Math.floor(max / POINT_VALUE_HTG);
     return { points: points, htg: points * POINT_VALUE_HTG };
   }
   function tauxCashback(avecCoupon, avecPoints) {
@@ -506,3 +505,26 @@
   window.addEventListener("storage", runAll);
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") runAll(); });
 })();
+
+// ===== Résumé « Appliquer les points » =====
+window.ykResumePoints = function (apres, d) {
+  if (!apres) return;
+  var box = document.getElementById("ykResumePoints");
+  if (!box) { box = document.createElement("div"); box.id = "ykResumePoints"; apres.after(box); }
+  box.hidden = !d.actif;
+  if (!d.actif) return;
+  var f = function (n) { return Math.round(n).toLocaleString("fr-FR") + " HTG"; };
+  var raison = d.bloque ? "Les points sont désactivés pendant l’événement en cours."
+    : d.base <= 0 ? "Aucun article éligible : les articles au prix de gros sont exclus."
+    : !d.points ? "Solde de points insuffisant ou montant trop faible." : "";
+  var lignes = [["Sous-total éligible", f(d.base)], ["Plafond points (3 % maximum)", f(Math.floor(d.base * 0.03))],
+    ["Remise points appliquée", "-" + f(d.remise) + " (" + d.points + " pts)"], ["Reste à payer (livraison comprise)", f(d.reste)]];
+  box.textContent = "";
+  box.style.cssText = "margin:10px 0;padding:10px 12px;border:1px solid #38BDF8;background:#E0F2FE;color:#0F2A5F;border-radius:10px;font-size:13px";
+  lignes.forEach(function (l) {
+    var r = document.createElement("div"), a = document.createElement("span"), b = document.createElement("strong");
+    r.style.cssText = "display:flex;justify-content:space-between;gap:10px;padding:2px 0";
+    a.textContent = l[0]; b.textContent = l[1]; r.append(a, b); box.append(r);
+  });
+  if (raison) { var p = document.createElement("div"); p.textContent = raison; p.style.fontWeight = "700"; box.append(p); }
+};
