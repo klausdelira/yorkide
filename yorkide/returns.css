@@ -1,0 +1,18 @@
+/* YORKIDE — retours (klas yo kòmanse ak .ykr) */
+.ykr{background:#fff;color:#16133A;border:1px solid #E2E8F0;border-top:4px solid #D4AF37;border-radius:16px;padding:14px;margin:10px 12px;font-size:14px}
+.ykr h2{font-size:16px;margin:0 0 8px}
+.ykr a{color:#0e5a73;font-weight:700}
+.ykr-row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #E2E8F0}
+.ykr-row img{width:64px;height:64px;object-fit:cover;border-radius:10px}
+.ykr-row>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.ykr small{display:block;color:#64748b;margin-top:2px}
+.ykr-btn{display:inline-block;margin:6px 6px 0 0;padding:9px 14px;border-radius:999px;border:1px solid #D4AF37;background:#16133A;color:#D4AF37;font-weight:700;cursor:pointer}
+.ykr-btn:disabled{opacity:.5}
+.ykr-btn.ykr-light{background:#fff;color:#16133A}
+.ykr-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:flex-end;justify-content:center}
+.ykr-modal{background:#fff;color:#16133A;width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px;box-sizing:border-box}
+.ykr label{display:block;font-weight:700;margin:10px 0 4px}
+.ykr input:not([type=checkbox]),.ykr select,.ykr textarea,.ykr-modal input,.ykr-modal select,.ykr-modal textarea{width:100%;box-sizing:border-box;padding:9px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#16133A;font:inherit}
+.ykr-modal label{display:block;font-weight:700;margin:10px 0 4px}
+.ykr-expired{color:#b91c1c;font-weight:700}
+.ykr-msg{margin-top:8px;font-weight:700}
