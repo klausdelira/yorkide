@@ -61,14 +61,10 @@
 
     <!-- FILTRES PAR STATUT -->
     <section class="filter-card">
-      <div class="status-tabs-bar" id="statusFilterBar" role="tablist" aria-label="Filtrer par statut">
-        <button type="button" class="st-tab active" data-status="all">Tout</button>
-        <button type="button" class="st-tab" data-status="En attente">En attente</button>
-        <button type="button" class="st-tab" data-status="Validée">Validée</button>
-        <button type="button" class="st-tab" data-status="En préparation">En préparation</button>
-        <button type="button" class="st-tab" data-status="En livraison">En livraison</button>
-        <button type="button" class="st-tab" data-status="Livré">Livré</button>
-        <button type="button" class="st-tab" data-status="Rejetée">Rejetée</button>
+      <div class="status-tabs-bar" id="returnFilterBar" role="tablist" aria-label="Filtrer par statut">
+        <button type="button" class="st-tab" data-demande="en cours d'examen">En cours</button>
+        <button type="button" class="st-tab" data-demande="approuvée">Accepté</button>
+        <button type="button" class="st-tab" data-demande="refusée">Refusé</button>
       </div>
     </section>
 
@@ -118,5 +114,6 @@
 <link rel="stylesheet" href="returns.css">
 <script src="returns-client.js"></script>
 <link rel="stylesheet" href="mon-retour.css">
+<script src="mon-retour.js"></script>
 </body>
 </html>
