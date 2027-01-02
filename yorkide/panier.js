@@ -409,50 +409,7 @@
     custom.forEach((p) => map.set(String(p.id), p));
 
     const merged = Array.from(map.values());
-    if (merged.length > 0) return merged;
-
-    return [
-      {
-        id: "sug-sandale",
-        title: "Sandale Confort Yorkide",
-        category: "Chaussures",
-        priceUsd: 18,
-        sizes: ["38", "39", "40", "41", "42"],
-        colors: ["Bleu", "Rouge", "Noir"],
-        numbers: ["01", "02", "03"],
-        img: "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=400&q=80"
-      },
-      {
-        id: "sug-montre",
-        title: "Montre Classique Navy",
-        category: "Montres & Accessoires",
-        priceUsd: 16,
-        sizes: ["S", "M", "L"],
-        colors: ["Bleu", "Noir"],
-        numbers: [],
-        img: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400&q=80"
-      },
-      {
-        id: "sug-sac",
-        title: "Sacoche Urbaine Yorkide",
-        category: "Sacs & Maroquinerie",
-        priceUsd: 22,
-        sizes: ["M", "L"],
-        colors: ["Noir", "Bleu"],
-        numbers: ["10", "20"],
-        img: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=400&q=80"
-      },
-      {
-        id: "sug-parfum",
-        title: "Coffret Parfum Élégance",
-        category: "Beauté & Parfums",
-        priceUsd: 25,
-        sizes: ["50 ml", "100 ml"],
-        colors: [],
-        numbers: [],
-        img: "https://images.unsplash.com/photo-1541643600914-78b084683601?w=400&q=80"
-      }
-    ];
+    return merged;
   }
 
   function renderOptionChips(containerId, list, currentVal, onSelectFnName) {
