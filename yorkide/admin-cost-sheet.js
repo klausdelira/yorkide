@@ -126,8 +126,8 @@
   function compute() {
     var R = window.YKRegles;
     var cfg = (R && R.config) || {};
-    var ptsNo = (cfg.ptsSansCoupon || [10, 15])[1];
-    var ptsWith = (cfg.ptsAvecCoupon || [3, 5])[1];
+    var ptsNo = (cfg.ptsSansCoupon || [3, 3])[1];
+    var ptsWith = (cfg.ptsAvecCoupon || [3, 3])[1];
     var couponMax = cfg.couponPctMax || 15;
     function cashback(coupon, points) { return R ? R.tauxCashback(coupon, points) : (coupon && points ? 0 : coupon ? 0.01 : points ? 0.005 : 0.02); }
 
