@@ -13,7 +13,7 @@
 
   var group = document.createElement("div");
   group.className = "f-group";
-  group.innerHTML = '<label for="cpMinCart">Panye minimòm (HTG) — obligatwa anwo ' + FREE_PCT + ' %</label>' +
+  group.innerHTML = '<label for="cpMinCart">Panier minimum (HTG) — obligatoire au-dessus de ' + FREE_PCT + ' %</label>' +
     '<input type="number" id="cpMinCart" min="' + BASE_MIN + '" step="1" placeholder="Ex : 50000">';
   form.insertBefore(group, form.querySelector('button[type="submit"]'));
   var note = form.querySelector("small");
