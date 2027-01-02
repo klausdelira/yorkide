@@ -480,7 +480,8 @@
       if (!t) return { status: "error", message: "Compte requis : connectez-vous pour commander." };
       var H = { apikey: sb.anonKey, Authorization: "Bearer " + t };
       var ext = (p.file.type.split("/")[1] || "jpg").replace(/[^a-z0-9]/gi, "").slice(0, 5) || "jpg";
-      var path = p.ref + "/proof." + ext;
+      var uid = JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub;
+      var path = uid + "/" + p.ref + "-" + Date.now() + "." + ext;
       var up = await fetch(sb.url + "/storage/v1/object/payment-proofs/" + path, {
         method: "POST", headers: Object.assign({ "Content-Type": p.file.type }, H), body: p.file });
       if (!up.ok) return { status: "error", message: "Impossible d'envoyer l'image. Réessayez." };
