@@ -12,9 +12,15 @@
   const mustPickVariants = params.get("requireVariant") === "1";
 
   const catalog = typeof YORKIDE_PRODUCTS !== "undefined" ? YORKIDE_PRODUCTS : [];
-  const activeProd = catalog.find((p) => String(p.id) === String(requestedId)) || catalog[0];
+  const activeProd = catalog.find((p) => String(p.id) === String(requestedId)) || (requestedId ? null : catalog[0]);
 
-  if (!activeProd) return;
+  if (!activeProd) {
+    const nf = document.createElement("div");
+    nf.style.cssText = "position:fixed;inset:0;z-index:9999;background:#fff;color:#16133A;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center";
+    nf.innerHTML = '<h1>Produit introuvable</h1><p>Ce produit n’est plus disponible.</p><a href="index.html">Retour à la boutique</a>';
+    document.body.appendChild(nf);
+    return;
+  }
   activeProd.formats = [];
 
   const wholesaleThreshold = Number(activeProd.wholesaleThreshold) || 4;
@@ -613,7 +619,7 @@
   const title = document.getElementById("prodTitle");
   if (!title || typeof YORKIDE_PRODUCTS === "undefined") return;
   const asked = new URLSearchParams(location.search).get("id");
-  const prod = YORKIDE_PRODUCTS.find((p) => String(p.id) === String(asked)) || YORKIDE_PRODUCTS[0];
+  const prod = YORKIDE_PRODUCTS.find((p) => String(p.id) === String(asked)) || (asked ? null : YORKIDE_PRODUCTS[0]);
   if (!prod) return;
   const id = String(prod.id);
   const read = () => { try { const a = JSON.parse(localStorage.getItem("ykFavoris")); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
@@ -635,7 +641,7 @@
   const anchor = document.getElementById("sec-recommande");
   if (!anchor || typeof YORKIDE_PRODUCTS === "undefined") return;
   const asked = new URLSearchParams(location.search).get("id");
-  const prod = YORKIDE_PRODUCTS.find((p) => String(p.id) === String(asked)) || YORKIDE_PRODUCTS[0];
+  const prod = YORKIDE_PRODUCTS.find((p) => String(p.id) === String(asked)) || (asked ? null : YORKIDE_PRODUCTS[0]);
   if (!prod) return;
   const inStock = (p) => !(p.stockTracked && Number(p.stock) <= 0);
   let seen = [];
