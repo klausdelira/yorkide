@@ -7,8 +7,7 @@
     "Pétion-Ville — Bois Moquette": 100,
     "Pétion-Ville — Centre": 150,
     "Delma (1 à 75)": 150,
-    "Tabarre / Croix-des-Bouquets": 250,
-    "Retrait sur place — Yorkide": 0
+    "Tabarre / Croix-des-Bouquets": 250
   };
 
   let state = {
@@ -580,7 +579,7 @@
     if (box) box.style.display = digital ? "block" : "none";
     if (digital) {
       const num = PAY_NUMBERS[payMethod.toLowerCase()];
-      info.innerHTML = `Envoyez exactement <strong>${total}</strong> (produits + livraison)${num ? ` au <strong>${num}</strong>` : ""} via ${payMethod}, puis importez la capture d'écran du paiement depuis votre galerie. Notre équipe vérifie votre paiement et valide votre commande : vous serez prévenu dès que c'est fait. Un montant différent du total sera refusé.`;
+      info.innerHTML = `Envoyez exactement <strong>${total}</strong> (produits + livraison)${num ? ` au <strong>${num}</strong> (au nom de Klaus DELIRA)` : ""} via ${payMethod}, puis importez la capture d'écran du paiement depuis votre galerie. Notre équipe vérifie votre paiement et valide votre commande : vous serez prévenu dès que c'est fait. Un montant différent du total sera refusé.`;
     } else {
       info.innerHTML = `Total de la commande : <strong>${total}</strong>. En appuyant sur « Envoyer sur WhatsApp », vous serez redirigé uniquement vers WhatsApp pour confirmer avec nous (livraison, prix, détails). Votre commande reste <strong>En attente de validation</strong> jusqu'à confirmation par Yorkide.`;
     }
