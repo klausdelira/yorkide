@@ -24,8 +24,8 @@
     couponPanierMinHtg: 8000,   // panye minimòm pou yon koupon
     couponPlafondHtg: 0,        // plafon koupon an HTG (0 = okenn lòt plafon pase 15 %)
     couponPctMin: 5, couponPctMax: 15,
-    ptsSansCoupon: [10, 15],    // % sou subtotal_produits
-    ptsAvecCoupon: [3, 5],
+    ptsSansCoupon: [3, 3],    // % sou subtotal_produits
+    ptsAvecCoupon: [3, 3],
     baseFournisseurPct: 20
   }, window.YORKIDE_REGLES || {});
   function prixUnite(it) { return Number(it.priceHtg) || Math.round((Number(it.priceUsd) || 0) * HTG_PER_USD); }
