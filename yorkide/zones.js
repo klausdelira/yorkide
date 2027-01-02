@@ -2,7 +2,7 @@
 (function () {
   var sb = window.YORKIDE_SUPABASE, old = localStorage.getItem("ykZones"), list = JSON.parse(old || "null") || [
     ["Pétion-Ville — Bois Moquette", 100], ["Pétion-Ville — Centre", 150], ["Delma (1 à 75)", 150],
-    ["Tabarre / Croix-des-Bouquets", 250], ["Retrait sur place — Yorkide", 0]];
+    ["Tabarre / Croix-des-Bouquets", 250]];
   var fees = window.YORKIDE_ZONES = {};
   list.forEach(function (z) { fees[z[0]] = z[1]; });
   var saved = localStorage.getItem("yorkideDeliveryZone");
