@@ -345,13 +345,13 @@
           range.max = 5;
           if (Number(range.value) < 3) range.value = 3;
           if (Number(range.value) > 5) range.value = 5;
-          if (ruleEl) ruleEl.textContent = "Avec coupon : les points couvrent au maximum 3 % à 5 % du prix des produits.";
+          if (ruleEl) ruleEl.textContent = "Les points couvrent au maximum 3 % du prix des produits.";
         } else {
           range.min = 10;
           range.max = 15;
           if (Number(range.value) < 10) range.value = 10;
           if (Number(range.value) > 15) range.value = 15;
-          if (ruleEl) ruleEl.textContent = "Sans coupon : les points couvrent au maximum 10 % à 15 % du prix des produits.";
+          if (ruleEl) ruleEl.textContent = "Les points couvrent au maximum 3 % du prix des produits.";
         }
       }
 
