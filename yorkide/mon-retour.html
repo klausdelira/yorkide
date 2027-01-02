@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Yorkide — Retours, suivi et support</title>
-  <meta name="description" content="Retours, suivi de commande et support Yorkide." />
+  <title>Yorkide — Mes retours</title>
+  <meta name="description" content="Demandes de retour Yorkide." />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#0e5a73" />
   <link rel="icon" href="favicon.ico" sizes="any" />
@@ -13,7 +13,6 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="stylesheet" href="suivi.css">
   <link rel="stylesheet" href="fa-offline.css">
-  <link rel="stylesheet" href="tracker-popup.css">
 <link rel="stylesheet" href="yk-pro.css">
 </head>
 <body>
@@ -25,28 +24,12 @@
         <i class="fa-solid fa-arrow-left"></i>
       </a>
       <div class="header-titles">
-        <h1>Retours et support</h1>
-        <p>Vos commandes, vos retours et notre équipe</p>
+        <h1>Mes retours</h1>
+        <p>Vos articles livrés et vos demandes</p>
       </div>
       <a href="support.html" class="wa-help-btn" title="Support WhatsApp">
         <i class="fa-brands fa-whatsapp"></i>
       </a>
-    </div>
-
-    <!-- RÉSUMÉ RAPIDE -->
-    <div class="summary-strip">
-      <div class="summary-pill">
-        <span class="sum-label">Total commandes</span>
-        <strong id="totalOrdersCount">0</strong>
-      </div>
-      <div class="summary-pill">
-        <span class="sum-label">En cours</span>
-        <strong id="activeOrdersCount">0</strong>
-      </div>
-      <div class="summary-pill">
-        <span class="sum-label">Livrées</span>
-        <strong id="deliveredOrdersCount">0</strong>
-      </div>
     </div>
   </header>
 
@@ -68,8 +51,8 @@
       </div>
     </section>
 
-    <!-- LISTE COMPLÈTE DES COMMANDES -->
-    <section class="orders-section" id="allOrdersContainer"></section>
+    <!-- ARTICLES LIVRÉS -->
+    <section class="orders-section" id="returnOrders"></section>
 
     <section class="rt-support">
       <iframe src="support.html" loading="lazy" title="Support Yorkide"></iframe>
@@ -106,8 +89,6 @@
   <script src="yorkide-guard.js"></script>
   <script src="yorkide-sync.js"></script>
   <script src="yorkide-events.js"></script>
-  <script src="suivi.js"></script>
-  <script src="tracker.js"></script>
 <script src="yk-extra.js"></script>
 <link rel="stylesheet" href="yk-noir-or.css">
 <script src="pwa.js"></script>
