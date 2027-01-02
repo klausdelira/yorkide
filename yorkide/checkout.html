@@ -216,16 +216,16 @@
       <div class="yc-modal-points-box">
         <div class="yc-modal-pts-top">
           <span>Points disponibles (Vous) : <strong id="ycModalPtsPool">0 pts</strong></span>
-          <span class="yc-pts-badge" id="ycModalPtsPctTag">10%</span>
+          <span class="yc-pts-badge" id="ycModalPtsPctTag" hidden style="display:none">3%</span>
         </div>
         <p class="yc-modal-hint" id="ycModalPtsRule">
-          Maximum en % du prix des produits : 10 à 15 % sans coupon, 3 à 5 % avec coupon.
+          Les points couvrent au maximum 3 % du prix des produits.
         </p>
         <label class="yc-check-row">
           <input type="checkbox" id="ycModalUsePtsCheck" onchange="onModalPointsToggle()" />
           <span>Utiliser mes points sur cette commande</span>
         </label>
-        <input type="range" id="ycModalPtsRange" min="10" max="15" value="10" oninput="onModalPointsSlider()" />
+        <input type="range" id="ycModalPtsRange" style="display:none" min="10" max="15" value="10" oninput="onModalPointsSlider()" />
       </div>
 
       <button type="button" class="yc-modal-done-btn" onclick="closePromoModal()">
