@@ -6,7 +6,7 @@
     ["🛍️ Catalogue", "Montrez-moi le catalogue et les catégories disponibles.",
      "Parcourez toutes nos catégories (Mode Homme, Mode Femme, cheveux, électronique et plus) dans le catalogue Yorkide. Dites-moi ce que vous cherchez.", "categories.html", "Voir le catalogue"],
     ["🚚 Livraison", "Quels sont les frais de livraison de Delmas et Pétion-Ville vers ma zone ?",
-     "Nos zones principales incluent Delmas et Pétion-Ville. Les frais dépendent de votre zone et s'affichent à la commande.\n\nDélais indicatifs :\n• Vers 17h : environ 3h à 1 jour\n• En soirée (20h–21h) : tournées dès 8h le lendemain, jusqu'à 20h\n\nZone non couverte ? Écrivez-la ici. Urgent ? Écrivez « urgence de livraison ».", "", ""],
+     "Nos zones principales incluent Delmas et Pétion-Ville. Les frais dépendent de votre zone et s'affichent à la commande.\n\nDélais indicatifs :\n• Commande confirmée vers 17h : entre 3 heures et 1 jour\n• Commande confirmée en soirée (20h–21h) : le lendemain, entre 8h et 20h\n\nZone non couverte ? Écrivez-la ici. Urgent ? Écrivez « urgence de livraison ».", "", ""],
     ["⭐ Points", "Comment fonctionnent les points et leur équivalence en gourdes ?",
      "Vos points se cumulent sur vos achats et ont une valeur en gourdes selon les règles affichées dans votre espace « Vous ». Utilisez-les à la commande selon le palier actif, avec ou sans coupon.", "vous.html", "Voir mes points"],
     ["🎟️ Coupons", "Comment utiliser un coupon et le combiner avec mes points ?",
