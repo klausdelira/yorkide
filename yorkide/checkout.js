@@ -19,13 +19,13 @@
     couponDiscountHtg: 0,
     pointsUsed: 0,
     pointsDiscountHtg: 0,
-    deliveryZone: "Pétion-Ville — Bois Moquette",
-    deliveryFeeHtg: 100,
+    deliveryZone: "",
+    deliveryFeeHtg: 0,
     grandTotalHtg: 0,
     customer: {
-      name: "Client Yorkide",
+      name: "",
       phone: "",
-      street: "Pétion-Ville — Bois Moquette",
+      street: "",
       country: "Haïti"
     }
   };
@@ -72,7 +72,7 @@
       user.name ||
       [user.prenom, user.nom].filter(Boolean).join(" ") ||
       settings.fullName ||
-      "Client Yorkide";
+      "";
 
     const phone =
       user.phone ||
@@ -86,7 +86,7 @@
       localStorage.getItem("yorkideDeliveryZone") ||
       settings.deliveryZone ||
       user.zone ||
-      "Pétion-Ville — Bois Moquette";
+      "";
 
     const street =
       localStorage.getItem("yorkideStreetAddress") ||
@@ -107,18 +107,18 @@
     state.deliveryFeeHtg =
       ZONE_FEES[zone] !== undefined
         ? ZONE_FEES[zone]
-        : Number(localStorage.getItem("yorkideDeliveryFeeHtg") ?? 100);
+        : zone ? Number(localStorage.getItem("yorkideDeliveryFeeHtg") ?? 100) : 0;
 
     state.customer = { name, phone, street, country };
     renderAddressCard();
   }
 
   function renderAddressCard() {
-    document.getElementById("ycAddrName").textContent = state.customer.name;
+    document.getElementById("ycAddrName").textContent = state.customer.name || "Ajoutez vos coordonnées";
     document.getElementById("ycAddrPhone").textContent = state.customer.phone;
-    document.getElementById("ycAddrStreet").textContent = state.customer.street;
-    document.getElementById("ycAddrCountry").textContent = `${state.deliveryZone}, ${state.customer.country}`;
-    document.getElementById("ycShipZoneInline").textContent = `· ${state.deliveryZone}`;
+    document.getElementById("ycAddrStreet").textContent = state.customer.street || "Adresse à compléter";
+    document.getElementById("ycAddrCountry").textContent = `${state.deliveryZone || "Zone à choisir"}, ${state.customer.country}`;
+    document.getElementById("ycShipZoneInline").textContent = `· ${state.deliveryZone || "Choisissez votre zone"}`;
     document.getElementById("ycShipFeeInline").textContent = `${state.deliveryFeeHtg.toLocaleString("fr-FR")} HTG`;
   }
 
@@ -159,7 +159,7 @@
         state.couponDiscountHtg = Number(p.couponDiscountHtg) || 0;
         state.pointsUsed = Number(p.pointsUsed) || 0;
         state.pointsDiscountHtg = Number(p.pointsDiscountHtg) || 0;
-        if (p.deliveryZone) {
+        if (p.deliveryZone && state.deliveryZone) {
           state.deliveryZone = p.deliveryZone;
           state.deliveryFeeHtg = Number(p.deliveryFeeHtg) ?? 100;
         }
@@ -539,7 +539,7 @@
   };
 
   window.saveAddressFromModal = function () {
-    const name = (document.getElementById("ycEditName").value || "").trim() || "Client Yorkide";
+    const name = (document.getElementById("ycEditName").value || "").trim();
     const phone = (document.getElementById("ycEditPhone").value || "").trim() || "+509 —";
     const street = (document.getElementById("ycEditStreet").value || "").trim() || state.deliveryZone;
     const country = (document.getElementById("ycEditCountry").value || "").trim() || "Haïti";
@@ -600,6 +600,11 @@
   }
 
   async function finalizeOrder() {
+    if (!state.customer.name || !state.deliveryZone) {
+      showToast("Ajoutez votre nom et choisissez votre zone de livraison.");
+      document.getElementById("ycAddrName")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     if (!state.items.length) return location.replace("panier.html");
     // Dernier verrou : sans compte connecté, aucune commande n'est enregistrée ni envoyée sur WhatsApp
     if (window.YorkideSync && !window.YorkideSync.requireAccount()) return;
