@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://DOMEN-OU/sitemap.xml
+Sitemap: https://yorkide.klausdelira001.workers.dev/sitemap.xml
