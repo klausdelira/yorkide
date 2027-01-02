@@ -15,7 +15,7 @@
     var A = window.YorkideAuth, sb = window.YORKIDE_SUPABASE;
     var t = A && A.enabled && sb ? await A.token() : null;
     if (t) {
-      var r = await fetch(sb.url + "/rest/v1/sales_orders?select=id,order_code,items,total_amount,delivery_fee_htg,delivery_zone,customer_address,payment_method&order_code=eq." + encodeURIComponent(code), { headers: A.headers(t) });
+      var r = await fetch(sb.url + "/rest/v1/sales_orders?select=id,order_code,status,payment_status,payment_refusal,payment_proof_path,address_request,items,total_amount,delivery_fee_htg,delivery_zone,customer_address,payment_method&order_code=eq." + encodeURIComponent(code), { headers: A.headers(t) });
       var rows = r.ok ? await r.json() : [];
       if (rows[0]) return rows[0];
     }
@@ -51,10 +51,93 @@
     el("p", parent, "Adresse : " + ([o.customer_address, o.delivery_zone].filter(Boolean).join(", ") || "non précisée"));
   }
 
+  function needsPayment(o) {
+    return (o.status === "En attente" || o.status === "En attente de validation") &&
+      !!(o.payment_refusal || (o.payment_status === "pending_verification" && !o.payment_proof_path));
+  }
+
+  // Bouton yo selon sitiyasyon komand lan
+  async function actions(parent, o) {
+    var A = window.YorkideAuth, sb = window.YORKIDE_SUPABASE;
+    var msg = document.createElement("p");
+    function button(text, fn) {
+      var b = el("button", parent, text, "ykr-btn");
+      b.type = "button"; b.style.margin = "6px 6px 0 0"; b.onclick = fn;
+      return b;
+    }
+    function field(tag) {
+      var f = el(tag, parent);
+      f.style.cssText = "display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:9px";
+      return f;
+    }
+    if (needsPayment(o)) {
+      el("strong", parent, o.payment_refusal ? "Paiement refusé. Motif : " + o.payment_refusal : "Preuve de paiement manquante.");
+      var method = field("select");
+      ["MonCash", "Natcash", "WhatsApp"].forEach(function (m) { method.add(new Option(m, m)); });
+      if (o.payment_method) method.value = o.payment_method;
+      var file = field("input"); file.type = "file"; file.accept = "image/jpeg,image/png,image/webp";
+      var send = button("Renvoyer le paiement", async function () {
+        send.disabled = true;
+        try { await A.sendProof(o.order_code, method.value, file.files[0]); msg.textContent = "Envoyé. En attente de vérification."; }
+        catch (e) { msg.textContent = e.message; send.disabled = false; }
+      });
+    }
+    if (o.status === "Rejetée") button("Commander à nouveau", function () {
+      var cart = [];
+      try { cart = JSON.parse(localStorage.getItem("yorkideCart")) || []; } catch (e) {}
+      (o.items || []).forEach(function (i) { if (!cart.some(function (c) { return c.id === i.id; })) cart.push(i); });
+      localStorage.setItem("yorkideCart", JSON.stringify(cart));
+      localStorage.setItem("yorkide_cart", JSON.stringify(cart));
+      location.href = "panier.html";
+    });
+    if (o.status === "Validée" || o.status === "En préparation") {
+      var t = await A.token();
+      var res = await fetch(sb.url + "/rest/v1/delivery_zones?select=zone,fee_htg&is_active=eq.true&order=zone", { headers: A.headers(t) });
+      var zones = res.ok ? await res.json() : [];
+      el("p", parent, o.address_request ? "Demande en attente : " + o.address_request.zone : "Changer l’adresse de livraison");
+      var zone = field("select");
+      zones.forEach(function (z) { zone.add(new Option(z.zone + " (" + z.fee_htg + " HTG)", z.zone)); });
+      zone.value = o.delivery_zone;
+      var street = field("input"); street.value = o.customer_address || "";
+      button("Changer l’adresse", async function () {
+        var r = await fetch(sb.url + "/rest/v1/rpc/change_delivery", { method: "POST", headers: A.headers(t), body: JSON.stringify({ p_code: o.order_code, p_zone: zone.value, p_street: street.value }) });
+        msg.textContent = !r.ok ? "Modification impossible." : (await r.json()) === "applied" ? "Adresse modifiée." : "Frais différents : demande envoyée.";
+      });
+    }
+    var help = el("a", parent, "Contacter le support");
+    help.href = "support.html";
+    help.style.cssText = "display:inline-block;margin:10px 0";
+    parent.appendChild(msg);
+  }
+
+  // Mak wouj sou komand ki bezwen yon aksyon
+  async function mark(list) {
+    var A = window.YorkideAuth, sb = window.YORKIDE_SUPABASE;
+    var t = A && A.enabled && sb ? await A.token() : null;
+    if (!t) return;
+    var r = await fetch(sb.url + "/rest/v1/sales_orders?select=order_code,status,payment_status,payment_refusal,payment_proof_path&order=created_at.desc&limit=50", { headers: A.headers(t) });
+    var rows = r.ok ? await r.json() : [];
+    var notes = {};
+    rows.forEach(function (o) {
+      var text = needsPayment(o) ? (o.payment_refusal ? "Paiement refusé" : "Paiement à envoyer") : o.status === "Rejetée" ? "Commande rejetée" : "";
+      if (text) notes[String(o.order_code).replace(/^#/, "")] = text + " — cliquez";
+    });
+    function apply() {
+      list.querySelectorAll(".order-card").forEach(function (card) {
+        var code = card.querySelector(".order-code-wrap strong").textContent.replace(/^#/, "");
+        if (!notes[code] || card.querySelector(".rt-alert")) return;
+        el("div", card, notes[code], "rt-alert").style.cssText = "margin-top:10px;padding:9px;border-radius:10px;background:#DC2626;color:#fff;font-weight:700;text-align:center";
+      });
+    }
+    new MutationObserver(apply).observe(list, { childList: true });
+    apply();
+  }
+
   window.ykOrder = { load: load, show: show };
 
   var list = document.getElementById("allOrdersContainer");
   if (!list) return;
+  mark(list).catch(function () {});
   list.addEventListener("click", async function (ev) {
     if (ev.target.closest("button, a, input")) return;
     var card = ev.target.closest(".order-card");
@@ -72,5 +155,6 @@
     try { o = await load(code); } catch (e) { /* mesaj la parèt anba a */ }
     wait.remove();
     show(body, o);
+    if (o && o.order_code) actions(body, o).catch(function () { el("p", body, "Actions indisponibles. Réessayez."); });
   });
 })();
